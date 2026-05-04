@@ -1,0 +1,498 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZALINEL Suite Local</title>
+  <style>
+    :root{
+      --bg:#07101b;
+      --bg2:#0a1830;
+      --panel:#0e1d31;
+      --panel-2:#12253d;
+      --line:rgba(129,167,214,.16);
+      --line-soft:rgba(129,167,214,.1);
+      --line-strong:rgba(242,170,0,.42);
+      --text:#f4f7fb;
+      --muted:#9db0c8;
+      --amber:#f2aa00;
+      --blue:#73c5ff;
+      --green:#92e38a;
+      --violet:#d6a9ff;
+      --shadow:0 24px 80px rgba(0,0,0,.38);
+      --mono:"Consolas","Courier New",monospace;
+      --sans:"Segoe UI",Calibri,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(circle at top left, rgba(28,56,94,.34), transparent 28%),
+        linear-gradient(180deg,#07101b 0%,#091523 100%);
+      color:var(--text);
+      font-family:var(--sans);
+      padding:18px;
+    }
+    .shell{
+      min-height:calc(100vh - 36px);
+      display:grid;
+      grid-template-columns:250px minmax(0,1fr);
+      gap:18px;
+      max-width:1520px;
+      margin:0 auto;
+    }
+    .sidebar,.main{
+      background:linear-gradient(180deg,rgba(11,25,43,.97),rgba(8,19,33,.97));
+      border:1px solid var(--line);
+      border-radius:24px;
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+    }
+    .sidebar{display:flex;flex-direction:column;padding:18px 16px}
+    .brand{display:flex;align-items:center;gap:14px;padding:10px 8px 20px;border-bottom:1px solid rgba(129,167,214,.12);margin-bottom:18px}
+    .brand-mark{
+      width:56px;height:56px;border-radius:18px;
+      background:linear-gradient(145deg,#ffcb4d,#f2aa00 70%,#c98700);
+      color:#0b111b;display:grid;place-items:center;
+      font-weight:900;font-size:2rem;box-shadow:0 12px 24px rgba(242,170,0,.22)
+    }
+    .brand h1{margin:0;line-height:.95;font-size:2rem}
+    .brand small{display:block;color:#d7e0ec;font-size:.9rem;letter-spacing:.18em;text-transform:uppercase;margin-top:6px}
+    .nav{display:grid;gap:12px;margin-bottom:18px}
+    .nav a{
+      text-decoration:none;color:var(--muted);display:flex;align-items:center;gap:12px;
+      padding:16px 16px;border-radius:18px;border:1px solid transparent;transition:.18s ease;font-size:1.02rem
+    }
+    .nav a.active,.nav a:hover{
+      color:var(--text);border-color:var(--line-strong);
+      background:linear-gradient(180deg,rgba(255,191,0,.08),rgba(255,191,0,.03));
+      box-shadow:inset 0 0 0 1px rgba(255,191,0,.08)
+    }
+    .nav .ico{width:26px;height:26px;display:grid;place-items:center}
+    .status-card{
+      margin-top:auto;border:1px solid rgba(129,167,214,.16);
+      background:linear-gradient(180deg,rgba(12,29,49,.8),rgba(10,22,38,.82));
+      border-radius:18px;padding:16px
+    }
+    .status-title{font-size:.82rem;color:#b9c8db;text-transform:uppercase;letter-spacing:.12em;margin:0 0 12px}
+    .status-item{color:var(--muted);line-height:1.6;margin:0 0 10px}.status-item strong{display:block;color:var(--text);font-weight:700}
+    .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:8px;box-shadow:0 0 12px rgba(120,218,127,.55)}
+    .status-actions{display:grid;gap:8px;margin-top:14px}
+    .status-btn{
+      appearance:none;border:1px solid rgba(129,167,214,.18);background:rgba(255,255,255,.03);color:var(--text);
+      border-radius:12px;padding:10px 12px;font-weight:700;cursor:pointer;transition:.18s ease
+    }
+    .status-btn:hover{background:rgba(255,255,255,.06);border-color:rgba(242,170,0,.28)}
+    .status-note{font-size:.78rem;color:var(--muted);line-height:1.5;margin-top:10px}
+
+    .main{padding:18px}
+    .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:6px 6px 16px;border-bottom:1px solid rgba(129,167,214,.12);margin-bottom:16px}
+    .eyebrow{color:var(--amber);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.9rem;display:flex;align-items:center;gap:10px}
+    .live{color:var(--green);font-size:.92rem}
+    .topbar .right{text-align:right;color:var(--muted);font-family:var(--mono);line-height:1.5;min-width:220px}
+
+    .hero{
+      position:relative;border:1px solid rgba(110,150,201,.22);border-radius:24px;overflow:hidden;min-height:340px;margin-bottom:18px;
+      background:
+        linear-gradient(90deg,rgba(6,18,35,.9) 0%,rgba(6,18,35,.76) 42%,rgba(6,18,35,.58) 72%,rgba(6,18,35,.78) 100%),
+        url('assets/Menu/Principal.jpeg') center/cover no-repeat;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)
+    }
+    .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(89,184,255,.05),transparent 42%,rgba(0,0,0,.18));pointer-events:none}
+    .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.2fr) 360px;gap:18px;padding:34px;min-height:340px;align-items:stretch}
+    .hero-copy{display:flex;flex-direction:column;justify-content:center;max-width:760px}
+    .hero-copy .mini{color:#ffd36b;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:1rem;margin-bottom:10px}
+    .hero-copy h2{margin:0 0 14px;font-size:clamp(3rem,5vw,5rem);line-height:.92;letter-spacing:-.03em}
+    .hero-copy h2 span{color:var(--amber)}
+    .hero-copy p{margin:0;color:#d7e3f3;font-size:1.1rem;line-height:1.65;max-width:690px}
+    .hero-panel{align-self:center;justify-self:end;width:100%;max-width:360px;border:1px solid rgba(129,167,214,.2);background:linear-gradient(180deg,rgba(16,31,51,.82),rgba(13,24,42,.84));border-radius:24px;padding:22px 22px 18px;box-shadow:0 18px 34px rgba(0,0,0,.22)}
+    .hero-panel h3{margin:0 0 14px;color:#ffe1a1;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase}
+    .hero-panel p{margin:0 0 12px;color:#d8e2f0;line-height:1.65}.hero-panel .check{display:flex;gap:10px;align-items:flex-start;color:var(--text);margin-top:12px}.hero-panel .check i{color:var(--green);font-style:normal;font-weight:900}
+
+    .cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-bottom:18px}
+    .module-card{
+      position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(129,167,214,.16);
+      background:linear-gradient(180deg,rgba(13,26,44,.96),rgba(10,21,35,.96));padding:24px 22px 20px;min-height:320px;
+      display:flex;flex-direction:column;box-shadow:0 16px 36px rgba(0,0,0,.18);transition:.18s ease
+    }
+    .module-card:hover{transform:translateY(-3px);box-shadow:0 22px 42px rgba(0,0,0,.22)}
+    .module-card.accent-amber{border-color:rgba(242,170,0,.56);box-shadow:0 0 0 1px rgba(242,170,0,.12),0 18px 40px rgba(0,0,0,.18)}
+    .module-card.accent-blue{background:linear-gradient(180deg,rgba(8,29,52,.96),rgba(9,22,38,.98))}
+    .module-card.accent-green{background:linear-gradient(180deg,rgba(8,30,34,.96),rgba(9,23,27,.98))}
+    .module-card.accent-violet{background:linear-gradient(180deg,rgba(21,20,49,.96),rgba(14,18,37,.98))}
+    .module-card.accent-cyan{background:linear-gradient(180deg,rgba(8,32,40,.96),rgba(8,22,28,.98))}
+    .module-card .orb{width:94px;height:94px;border-radius:50%;display:grid;place-items:center;margin-bottom:18px;font-size:2.15rem;font-weight:900;border:1px solid currentColor;box-shadow:inset 0 0 22px rgba(255,255,255,.03),0 0 24px currentColor}
+    .module-card.accent-amber .orb{color:var(--amber);background:rgba(242,170,0,.08)}
+    .module-card.accent-blue .orb{color:var(--blue);background:rgba(89,184,255,.08)}
+    .module-card.accent-green .orb{color:var(--green);background:rgba(120,218,127,.08)}
+    .module-card.accent-violet .orb{color:var(--violet);background:rgba(191,140,255,.08)}
+    .module-card.accent-cyan .orb{color:#7be8dc;background:rgba(123,232,220,.08)}
+    .module-kicker{text-transform:uppercase;letter-spacing:.14em;font-size:.86rem;font-weight:800;margin-bottom:10px}
+    .module-card h3{margin:0 0 12px;font-size:2rem;line-height:1.02}.module-card p{margin:0;color:#d5deea;line-height:1.65;font-size:1.02rem}
+    .module-card .spacer{flex:1}
+    .module-card .btn{margin-top:24px;display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none;border-radius:14px;padding:14px 16px;font-weight:800;font-size:1.05rem;border:1px solid currentColor;color:inherit;background:rgba(255,255,255,.03);transition:.18s ease}
+    .module-card .btn:hover{transform:translateY(-1px);background:rgba(255,255,255,.06)}
+    .accent-amber .module-kicker,.accent-amber .btn{color:#ffd36b}.accent-blue .module-kicker,.accent-blue .btn{color:#86cfff}.accent-green .module-kicker,.accent-green .btn{color:#9ef0a3}.accent-violet .module-kicker,.accent-violet .btn{color:#d5b1ff}.accent-cyan .module-kicker,.accent-cyan .btn{color:#96f0e7}
+
+    .bottom-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    .quick,.quote{border:1px solid rgba(129,167,214,.16);border-radius:20px;background:linear-gradient(180deg,rgba(11,27,46,.92),rgba(10,21,36,.92));padding:20px 22px;min-height:132px}
+    .section-title{margin:0 0 16px;color:#8fc3ff;text-transform:uppercase;letter-spacing:.1em;font-size:1rem;font-weight:800}
+    .quick-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .quick-links a{text-decoration:none;color:#dbe7f6;border:1px solid rgba(129,167,214,.14);background:rgba(255,255,255,.02);border-radius:14px;padding:14px 12px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;text-align:center}
+    .quick-links a:hover{background:rgba(255,255,255,.05);border-color:rgba(129,167,214,.22)}
+    .tool-btn{
+      appearance:none;border:1px solid rgba(242,170,0,.42);background:linear-gradient(180deg,rgba(242,170,0,.12),rgba(242,170,0,.04));
+      color:#ffe39d;border-radius:14px;padding:14px 18px;font-weight:800;font-size:1rem;cursor:pointer;transition:.18s ease;
+      box-shadow:inset 0 0 0 1px rgba(242,170,0,.08)
+    }
+    .tool-btn:hover{transform:translateY(-1px);background:linear-gradient(180deg,rgba(242,170,0,.16),rgba(242,170,0,.06))}
+    .report-tool{display:grid;gap:12px}
+    .report-tool-copy{color:#d4deeb;line-height:1.6;margin:0}
+    .report-tool-panel{display:none;border:1px solid rgba(129,167,214,.16);background:rgba(255,255,255,.02);border-radius:16px;padding:14px}
+    .report-tool-panel.show{display:grid;gap:12px}
+    .report-tool-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+    .report-tool-field{display:grid;gap:6px;min-width:220px;flex:1}
+    .report-tool-field label{font-family:var(--mono);font-size:.78rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+    .report-tool-field input,.report-tool-field button,.report-choice button{
+      font:inherit;border-radius:12px;border:1px solid rgba(129,167,214,.18);background:#0b1523;color:var(--text);padding:12px 14px
+    }
+    .report-tool-field input:focus{outline:none;border-color:rgba(242,170,0,.5);box-shadow:0 0 0 3px rgba(242,170,0,.12)}
+    .report-tool-note{font-size:.92rem;color:var(--muted);line-height:1.5}
+    .report-tool-status{min-height:22px;font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+    .report-choice-list{display:grid;gap:8px}
+    .report-choice{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid rgba(129,167,214,.12);border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.02)}
+    .report-choice-meta{font-family:var(--mono);font-size:.84rem;color:#d8e3f3}
+    .report-choice-sub{font-size:.78rem;color:var(--muted);margin-top:4px}
+    .quote{display:flex;align-items:center;justify-content:center;color:#dce8f6;font-style:italic;font-size:1.05rem;line-height:1.75}.quote strong{display:block;font-style:normal;color:#93aac7;margin-top:14px;font-weight:500}
+
+    @media (max-width:1400px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media (max-width:1200px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-grid{grid-template-columns:1fr}.hero-panel{justify-self:start;max-width:420px}}
+    @media (max-width:920px){.shell{grid-template-columns:1fr}.sidebar{min-height:auto}.bottom-grid{grid-template-columns:1fr}}
+    @media (max-width:640px){body{padding:10px}.main,.sidebar{border-radius:20px}.cards{grid-template-columns:1fr}.hero-grid{padding:24px}.hero-copy h2{font-size:2.6rem}.quick-links{grid-template-columns:1fr}.module-card{min-height:auto}.topbar{flex-direction:column}.topbar .right{text-align:left;min-width:0}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">Z</div>
+        <div>
+          <h1>ZALINEL</h1>
+          <small>Suite Local</small>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a class="active" href="index.html"><span class="ico">⌂</span><span>Inicio</span></a>
+        <a href="modulos/proceditor.html"><span class="ico">⚙</span><span>Proceditor</span></a>
+      </nav>
+
+      <section class="status-card">
+        <p class="status-title">Estado del sistema</p>
+        <p class="status-item"><span class="dot" id="suite-status-dot"></span><strong id="suite-status-main">Operativo</strong></p>
+        <p class="status-item"><strong>Carpeta activa</strong><span id="suite-status-folder">OneDrive / ZALINEL / SUITE</span></p>
+        <p class="status-item"><strong>Rutas de data</strong><span id="suite-status-routes">Produccion: pendiente · Bitacora: pendiente</span></p>
+        <p class="status-item"><strong>Ultima vinculacion</strong><span id="suite-status-linked-at">Sin vinculacion</span></p>
+        <div class="status-actions">
+          <button class="status-btn" type="button" onclick="linkSuiteRoot()">Vincular carpeta Suite</button>
+          <button class="status-btn" type="button" onclick="refreshSuiteStatus()">Actualizar estado</button>
+        </div>
+        <div class="status-note">Vincula una sola vez la carpeta raiz de <code>ZALINEL SUITE</code>. Los modulos leeran desde sus propias rutas de <code>data</code>.</div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="left">
+          <div class="eyebrow">Sistema local <span class="live">• Conectado a OneDrive</span></div>
+        </div>
+        <div class="right">
+          <div>30-04-2026 &nbsp;|&nbsp; Suite integrada</div>
+          <div>Sistema operativo local</div>
+        </div>
+      </div>
+
+      <section class="hero" id="inicio">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="mini">Bienvenido a</div>
+            <h2>ZALINEL <span>Suite</span></h2>
+            <p>Plataforma local para la operacion, captura de realidad, procedimientos y analisis del proceso industrial. Toda la informacion vive en OneDrive, carpeta compartida o en tu PC de produccion.</p>
+          </div>
+          <div class="hero-panel">
+            <h3>Sistema local</h3>
+            <p>Los datos se almacenan y sincronizan desde OneDrive o desde tu carpeta local.</p>
+            <div class="check"><i>✓</i><span>Seguridad, trazabilidad y control en un solo lugar.</span></div>
+            <div class="check"><i>✓</i><span>Herramientas conectadas para operacion, terreno, accion y analisis.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cards">
+        <article class="module-card accent-amber" id="produccion">
+          <div class="orb">◫</div>
+          <div class="module-kicker">Produccion</div>
+          <h3>Operation Suite</h3>
+          <p>Registro operativo, mangas, eventos, ventana operativa, pallets e informes.</p>
+          <div class="spacer"></div>
+          <a class="btn" href="modulos/operation-suite.html">Entrar <span>→</span></a>
+        </article>
+
+        <article class="module-card accent-blue" id="terreno">
+          <div class="orb">✎</div>
+          <div class="module-kicker">Terreno</div>
+          <h3>Bitacora</h3>
+          <p>Red del proceso: observaciones, anomalias, seguridad, ideas y lectura de terreno.</p>
+          <div class="spacer"></div>
+          <a class="btn" href="modulos/bitacora.html">Entrar <span>→</span></a>
+        </article>
+
+        <article class="module-card accent-green" id="accion">
+          <div class="orb">⚙</div>
+          <div class="module-kicker">Accion</div>
+          <h3>Biblioteca de procedimientos</h3>
+          <p>Consulta procedimientos operativos vigentes, versiones activas y documentos listos para visualizacion.</p>
+          <div class="spacer"></div>
+          <a class="btn" href="modulos/procedimientos-viewer.html">Abrir biblioteca <span>→</span></a>
+        </article>
+
+        <article class="module-card accent-cyan" id="cronograma">
+          <div class="orb">🗓</div>
+          <div class="module-kicker">Planificacion</div>
+          <h3>Cronograma</h3>
+          <p>Plan maestro editable para tareas, frecuencias, ventanas horarias, ejecuciones y seguimiento operacional.</p>
+          <div class="spacer"></div>
+          <a class="btn" href="modulos/cronograma.html">Entrar <span>→</span></a>
+        </article>
+
+        <article class="module-card accent-violet" id="analisis">
+          <div class="orb">◔</div>
+          <div class="module-kicker">Analisis</div>
+          <h3>Dashboard</h3>
+          <p>Lectura de produccion, balance, calidad, eventos, mensajes y tendencias.</p>
+          <div class="spacer"></div>
+          <a class="btn" href="modulos/dashboard.html">Entrar <span>→</span></a>
+        </article>
+      </section>
+
+      <section class="bottom-grid">
+        <div class="quick">
+          <p class="section-title">Accesos utiles</p>
+          <div class="report-tool">
+            <p class="report-tool-copy">Consulta un informe visual de produccion directamente desde los JSON guardados en <code>data/produccion</code>, sin depender del HTML historico.</p>
+            <button class="tool-btn" type="button" onclick="toggleProdReportTool()">Informes de produccion</button>
+            <div class="report-tool-panel" id="prod-report-panel">
+              <div class="report-tool-row">
+                <div class="report-tool-field">
+                  <label for="prod-report-date">Fecha del informe</label>
+                  <input type="date" id="prod-report-date">
+                </div>
+                <div class="report-tool-field" style="min-width:180px;flex:0 0 180px">
+                  <label>&nbsp;</label>
+                  <button class="tool-btn" type="button" onclick="startProdReportLookup()">Continuar</button>
+                </div>
+              </div>
+              <div class="report-tool-note">Selecciona la carpeta <code>data/produccion</code> o la raiz de la Suite. Si para esa fecha existe mas de un turno, te mostraremos una lista para elegir.</div>
+              <div class="report-tool-status" id="prod-report-status"></div>
+              <div class="report-choice-list" id="prod-report-results"></div>
+            </div>
+          </div>
+        </div>
+        <div class="quote">
+          <div>
+            “Lo que no se registra, no se puede mejorar.”
+            <strong>— Equipo ZALINEL</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="shared/suite-fs.js"></script>
+  <script>
+    const PROD_REPORT_STORAGE_KEY='zalinel_suite_report_envelope';
+    refreshSuiteStatus();
+
+    function toggleProdReportTool(){
+      const panel=document.getElementById('prod-report-panel');
+      panel.classList.toggle('show');
+      if(panel.classList.contains('show')){
+        document.getElementById('prod-report-date').focus();
+      }
+    }
+
+    function setProdReportStatus(msg){
+      const el=document.getElementById('prod-report-status');
+      if(el) el.textContent=msg||'';
+    }
+
+    function renderProdReportChoices(matches){
+      const box=document.getElementById('prod-report-results');
+      if(!box) return;
+      if(!matches.length){ box.innerHTML=''; return; }
+      box.innerHTML=matches.map((match,idx)=>`
+        <div class="report-choice">
+          <div>
+            <div class="report-choice-meta">${match.payload.fecha||'sin-fecha'} · T${match.payload.turno||'?'} · ${(match.payload.segmentos||[]).map(s=>s.tipo).filter(Boolean).join(' + ')||'sin-tipo'}</div>
+            <div class="report-choice-sub">${match.fileName} ${match.payload.equipo?.equipo_id ? '· '+match.payload.equipo.equipo_id : ''}</div>
+          </div>
+          <button class="tool-btn" type="button" onclick="openProdReportChoice(${idx})">Abrir informe</button>
+        </div>
+      `).join('');
+      window.__prodReportMatches = matches;
+    }
+
+    async function scanProduccionJsonByDate(dirHandle, targetDate){
+      const matches=[];
+      async function scan(folder, depth){
+        if(depth>3) return;
+        for await (const entry of folder.values()){
+          if(entry.kind==='file' && String(entry.name||'').toLowerCase().endsWith('.json')){
+            try{
+              const file=await entry.getFile();
+              const text=await file.text();
+              const parsed=JSON.parse(text);
+              if(parsed?.record_type==='produccion_turno' && parsed?.payload?.fecha===targetDate){
+                matches.push({ envelope: parsed, payload: parsed.payload, fileName: entry.name });
+              }
+            }catch(err){}
+          }
+          if(entry.kind==='directory'){
+            const name=String(entry.name||'').toLowerCase();
+            if(depth===0 || name==='data' || name==='produccion' || name==='prueba json'){
+              await scan(entry, depth+1);
+            }
+          }
+        }
+      }
+      await scan(dirHandle,0);
+      return matches.sort((a,b)=>{
+        const aTurn=String(a.payload.turno||'');
+        const bTurn=String(b.payload.turno||'');
+        if(a.payload.fecha!==b.payload.fecha) return String(a.payload.fecha||'').localeCompare(String(b.payload.fecha||''));
+        return aTurn.localeCompare(bTurn);
+      });
+    }
+
+    async function startProdReportLookup(){
+      const date=document.getElementById('prod-report-date').value;
+      const results=document.getElementById('prod-report-results');
+      results.innerHTML='';
+      window.__prodReportMatches=[];
+      if(!date){
+        setProdReportStatus('Ingresa una fecha para buscar el informe.');
+        return;
+      }
+      try{
+        let dir=null;
+        if(window.ZalinelSuiteFS){
+          dir=await window.ZalinelSuiteFS.getDataDirectoryHandle('produccion',{ mode:'read', verify:true });
+        }
+        if(dir){
+          setProdReportStatus('Usando data/produccion desde la carpeta Suite ya vinculada...');
+        }else if('showDirectoryPicker' in window){
+          setProdReportStatus('Selecciona la carpeta data/produccion o la raiz de la Suite...');
+          dir=await window.showDirectoryPicker({ mode:'read', id:'zalinel-suite-prod-report', startIn:'documents' });
+        }else{
+          setProdReportStatus('Este navegador no permite abrir carpetas desde esta herramienta.');
+          return;
+        }
+        setProdReportStatus('Buscando informes JSON para la fecha seleccionada...');
+        const matches=await scanProduccionJsonByDate(dir,date);
+        if(!matches.length){
+          setProdReportStatus(`No se encontraron informes JSON para ${date}.`);
+          return;
+        }
+        if(matches.length===1){
+          setProdReportStatus(`1 informe encontrado para ${date}. Abriendo vista...`);
+          openProdReportEnvelope(matches[0].envelope);
+          return;
+        }
+        setProdReportStatus(`${matches.length} informes encontrados para ${date}. Elige cual abrir.`);
+        renderProdReportChoices(matches);
+      }catch(err){
+        if(err?.name==='AbortError'){
+          setProdReportStatus('Busqueda cancelada.');
+          return;
+        }
+        console.error(err);
+        setProdReportStatus('No se pudo leer la carpeta de produccion.');
+      }
+    }
+
+    function openProdReportChoice(index){
+      const matches=window.__prodReportMatches||[];
+      const match=matches[index];
+      if(!match) return;
+      openProdReportEnvelope(match.envelope);
+    }
+
+    function openProdReportEnvelope(envelope){
+      localStorage.setItem(PROD_REPORT_STORAGE_KEY, JSON.stringify(envelope));
+      window.location.href='modulos/operation-suite-core.html?report_json=1';
+    }
+
+    async function linkSuiteRoot(){
+      if(!window.ZalinelSuiteFS || !window.ZalinelSuiteFS.supportsFileAccess()){
+        setSuiteStatusMessage('Este navegador no permite vincular carpetas.');
+        return;
+      }
+      try{
+        await window.ZalinelSuiteFS.pickRootDirectory('readwrite');
+        await refreshSuiteStatus();
+        setSuiteStatusMessage('Carpeta Suite vinculada correctamente.');
+      }catch(err){
+        if(err?.name==='AbortError'){
+          setSuiteStatusMessage('Vinculacion cancelada.');
+          return;
+        }
+        console.error(err);
+        setSuiteStatusMessage('No se pudo vincular la carpeta Suite.');
+      }
+    }
+
+    function setSuiteStatusMessage(message){
+      const el=document.getElementById('suite-status-routes');
+      if(el && message) el.textContent=message;
+    }
+
+    async function refreshSuiteStatus(){
+      if(!window.ZalinelSuiteFS){
+        return;
+      }
+      const st=await window.ZalinelSuiteFS.getSuiteStatus();
+      const dot=document.getElementById('suite-status-dot');
+      const main=document.getElementById('suite-status-main');
+      const folder=document.getElementById('suite-status-folder');
+      const routes=document.getElementById('suite-status-routes');
+      const linkedAt=document.getElementById('suite-status-linked-at');
+      if(!st.supported){
+        if(dot) dot.style.background='var(--warn)';
+        if(main) main.textContent='Sin soporte de vinculacion';
+        if(folder) folder.textContent='Usa Edge o Chrome de escritorio';
+        if(routes) routes.textContent='Produccion: no disponible · Bitacora: no disponible';
+        if(linkedAt) linkedAt.textContent='No disponible';
+        return;
+      }
+      if(!st.linked){
+        if(dot) dot.style.background='var(--warn)';
+        if(main) main.textContent='Pendiente de vinculacion';
+        if(folder) folder.textContent='ZALINEL SUITE sin vincular';
+        if(routes) routes.textContent='Produccion: pendiente · Bitacora: pendiente';
+        if(linkedAt) linkedAt.textContent='Sin vinculacion';
+        return;
+      }
+      if(dot) dot.style.background = st.permission==='granted' ? 'var(--green)' : 'var(--amber)';
+      if(main) main.textContent = st.permission==='granted' ? 'Operativo' : 'Permiso pendiente';
+      if(folder) folder.textContent = `${st.root_name} / data`;
+      if(routes) routes.textContent = `Produccion: ${st.paths.produccion?'OK':'pendiente'} · Bitacora: ${st.paths.bitacora?'OK':'pendiente'}`;
+      if(linkedAt) linkedAt.textContent = st.linked_at ? new Date(st.linked_at).toLocaleString('es-CL') : 'Vinculada';
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+

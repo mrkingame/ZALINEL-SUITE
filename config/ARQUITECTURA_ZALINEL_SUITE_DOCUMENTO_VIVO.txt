@@ -1,0 +1,237 @@
+========================================
+ZALINEL SUITE - ARQUITECTURA FUNDACIONAL
+========================================
+
+VERSION: v0.3
+FECHA: 2026-04-30
+ESTADO: Activo
+
+DESCRIPCION:
+Documento base que define como funciona la Zalinel Suite.
+Este archivo es evolutivo y se actualiza con cada cambio relevante del sistema.
+
+---
+
+## 1. CONTEXTO DEL SISTEMA
+
+* Ubicacion base:
+  C:\Users\Ignacio\OneDrive\ZALINEL\PROGRAMAS\ZALINEL SUITE
+
+* Estructura de carpetas:
+  /assets
+  /config
+  /data
+  /docs
+  /modulos
+  /versiones anteriores
+  index.html
+  README.md
+
+* Herramientas existentes:
+  - operation-suite.html
+  - dashboard.html
+  - bitacora.html
+  - proceditor.html
+
+* Estado actual:
+  Mixto.
+  Las herramientas actuales siguen siendo HTML como interfaz principal.
+  La direccion del sistema es migrar la escritura y lectura estructurada hacia JSON por archivo.
+
+---
+
+## 2. PRINCIPIOS FUNDAMENTALES
+
+* Arquitectura data-first
+* Backend pasivo (OneDrive)
+* Sistema basado en archivos
+* Separacion datos / visualizacion
+* Un evento = un archivo
+* No duplicacion de datos
+* Un contrato comun de datos
+* Adaptadores por herramienta
+
+---
+
+## 3. MODELO DE COMUNICACION ENTRE HERRAMIENTAS
+
+La Suite no debe depender del HTML interno de cada herramienta para conversar.
+
+El modelo correcto es:
+
+* cada herramienta entiende su propia estructura interna
+* cada herramienta exporta a un contrato comun
+* cada herramienta importa solo los payloads que entiende
+* el dashboard y futuros modulos leen JSON estandarizado, no DOM historico
+
+Esto implica:
+
+* un envelope comun para todos los registros
+* un payload especifico por naturaleza de herramienta
+* normalizacion en memoria para historicos HTML o JSON antiguos
+
+---
+
+## 4. ESTRUCTURA DE DATOS
+
+* Tipos de datos:
+
+  * bitacora_nota
+  * produccion_turno
+  * procedimiento
+  * evento
+  * rcm
+
+* Formatos actuales:
+
+  * HTML: base historica y visualizacion/exportacion actual
+  * JSON: formato objetivo para nuevos registros estructurados
+
+* Rutas de data actuales:
+
+  * /data/bitacora
+  * /data/produccion
+  * /data/eventos
+  * /data/procedimientos
+  * /data/rcm
+
+---
+
+## 5. LECTURA DE DATOS
+
+* Las herramientas deben:
+
+  * escanear carpetas
+  * detectar tipo de archivo
+  * interpretar datos
+  * renderizar vistas
+  * normalizar en memoria si el archivo historico no cumple aun el schema
+
+* El gateway de importacion es dependiente de cada herramienta:
+
+  * Operation Suite importa produccion_turno y eventos relacionados
+  * Bitacora importa bitacora_nota y adjuntos compatibles
+  * Proceditor importa procedimiento y relaciones
+  * Dashboard lee produccion_turno y, mas adelante, bitacora_nota
+
+---
+
+## 6. ESCRITURA DE DATOS
+
+* Cada registro:
+
+  * se guarda como archivo independiente
+  * no se sobrescribe
+  * se identifica por timestamp
+  * debe ajustarse al archivo /config/schema.json
+
+* El gateway de exportacion es comun en destino:
+
+  * cada herramienta exporta al mismo envelope
+  * pero cada una construye su propio payload
+
+---
+
+## 7. ACCESO A ARCHIVOS
+
+* Uso de File System Access API
+* Seleccion manual de carpeta base
+* Persistencia del acceso en sesion
+* No asumir rutas absolutas fijas entre equipos o usuarios
+
+---
+
+## 8. SINCRONIZACION
+
+* OneDrive:
+
+  * sincroniza archivos
+  * no ejecuta logica
+
+* La lectura puede ser:
+
+  * recarga manual controlada
+  * refresco periodico desde frontend
+
+---
+
+## 9. REGLAS CRITICAS
+
+* No usar base de datos central
+* No crear archivos unicos globales
+* No romper estructura de carpetas
+* No duplicar datos
+* Mantener archivos livianos
+* Un archivo debe poder leerse por otro modulo sin depender de su HTML original
+* No crear contratos tecnicos paralelos
+
+---
+
+## 10. AUTORIDAD DOCUMENTAL
+
+Archivos activos del sistema:
+
+* /config/ARQUITECTURA_ZALINEL_SUITE_DOCUMENTO_VIVO.txt
+* /config/ZALINEL_ESTANDAR_DATOS.txt
+* /config/schema.json
+* /config/sistema.json
+* /docs/contrato-datos.md
+
+Archivo tecnico historico que ya no manda:
+
+* /docs/contrato-datos.json
+
+---
+
+## 11. ESTADO DEL SISTEMA
+
+* Modulos existentes:
+  - Operation Suite
+  - Dashboard
+  - Bitacora
+  - Proceditor
+
+* Modulos en desarrollo:
+  - Gateway comun de exportacion
+  - Adaptadores de importacion por herramienta
+  - Lectura cruzada de bitacora desde dashboard
+
+* Modulos en transicion:
+  - Operation Suite (HTML -> JSON progresivo)
+  - Bitacora (HTML -> JSON progresivo)
+  - Dashboard (lector mixto)
+  - Proceditor (HTML -> JSON progresivo)
+
+---
+
+## 12. CAMBIOS DE VERSION
+
+v0.1:
+* Definicion inicial del sistema
+
+v0.2:
+* Se documenta la estructura real actual de carpetas y modulos
+* Se confirma arquitectura mixta HTML / JSON
+* Se fija OneDrive como backend pasivo de sincronizacion
+* Se consolida /config/schema.json como contrato de datos del sistema
+
+v0.3:
+* Se redefine la comunicacion entre herramientas como envelope comun + payload por modulo
+* Se fija /config/schema.json como unica autoridad tecnica del gateway
+* /docs/contrato-datos.json pasa a historico
+
+---
+
+## 13. OBJETIVO FINAL
+
+Construir un sistema operativo industrial basado en archivos, donde:
+
+* la realidad se capture en terreno
+* los datos se almacenen como evidencia
+* las herramientas interpreten la informacion
+* el sistema escale sin rediseno
+* los modulos conversen entre si sin depender de sus HTML internos
+
+========================================
+FIN DEL ARCHIVO
+===============

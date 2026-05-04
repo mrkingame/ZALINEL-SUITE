@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZAL-TOOL-BITACORA-V1.1 · Clasificador + Visor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg:        #0e1117;
+  --surface:   #161b24;
+  --surface2:  #1d2535;
+  --border:    #2a3347;
+  --border2:   #3a4a62;
+  --accent:    #f0a500;
+  --accent2:   rgba(240,165,0,.12);
+  --text:      #d4dce8;
+  --text-dim:  #7a8ba0;
+  --text-faint:#4a5a70;
+  --mono:      'Share Tech Mono', monospace;
+  --sans:      'Barlow', sans-serif;
+  --cond:      'Barlow Condensed', sans-serif;
+  --r:         8px;
+  --r-lg:      12px;
+  --ok:        #3bbf7a;
+  /* category colors */
+  --c-seg:    #e03b3b; --c-anom: #e03b3b; --c-proc: #3b8bbf;
+  --c-cal:    #a855f7; --c-mant: #e08050; --c-idea: #3bbf7a;
+  --c-obs:    #7a8ba0; --c-cambio: #f0a500; --c-sin: #4a5a70;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.6; min-height: 100vh; }
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex; align-items: stretch; gap: 0;
+  position: sticky; top: 0; z-index: 200;
+  height: 52px;
+}
+.header-brand { display: flex; align-items: center; gap: 10px; padding-right: 20px; border-right: 1px solid var(--border); }
+.header-title { font-family: var(--cond); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #fff; line-height: 1.1; }
+.header-ver   { font-family: var(--mono); font-size: 9px; color: var(--text-faint); }
+.app-tabs { display: flex; align-items: stretch; gap: 0; padding-left: 4px; flex: 1; }
+.app-tab {
+  display: flex; align-items: center; gap: 7px;
+  padding: 0 18px; border: none; background: transparent;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--text-faint); cursor: pointer; transition: all .15s;
+  border-bottom: 2px solid transparent; position: relative;
+}
+.app-tab:hover { color: var(--text); }
+.app-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-badge {
+  font-family: var(--mono); font-size: 9px;
+  background: var(--surface2); border-radius: 20px; padding: 1px 6px;
+  color: var(--text-faint);
+}
+.app-tab.active .tab-badge { background: var(--accent2); color: var(--accent); }
+.header-stat { margin-left: auto; display: flex; align-items: center; font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
+.header-stat span { color: var(--accent); }
+
+/* ── TAB CONTENT ── */
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ══════════════════════════════════════════
+   CLASIFICADOR
+══════════════════════════════════════════ */
+.clasi-layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 52px); }
+.clasi-sidebar {
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 14px 0; position: sticky; top: 52px;
+  height: calc(100vh - 52px); overflow-y: auto;
+}
+.clasi-main { padding: 18px 22px 60px; }
+
+.sidebar-section { padding: 0 10px; margin-bottom: 8px; }
+.sidebar-label { font-family: var(--mono); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--text-faint); padding: 0 4px; margin-bottom: 5px; }
+.cat-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: var(--r);
+  border: none; background: transparent; color: var(--text-dim);
+  font-family: var(--mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  cursor: pointer; transition: all .15s; text-align: left; position: relative;
+}
+.cat-btn:hover { background: var(--surface2); color: var(--text); }
+.cat-btn.active { background: var(--surface2); color: #fff; }
+.cat-btn.active::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 0 2px 2px 0; }
+.cat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.cat-count { margin-left: auto; font-family: var(--mono); font-size: 9px; background: var(--surface2); border-radius: 20px; padding: 1px 6px; color: var(--text-dim); }
+.cat-btn.active .cat-count { background: rgba(255,255,255,.1); color: #fff; }
+.dot-seg { background: var(--c-seg); } .btn-seg.active::before { background: var(--c-seg); }
+.dot-proc { background: var(--c-proc); } .btn-proc.active::before { background: var(--c-proc); }
+.dot-cal { background: var(--c-cal); } .btn-cal.active::before { background: var(--c-cal); }
+.dot-mant { background: var(--c-mant); } .btn-mant.active::before { background: var(--c-mant); }
+.dot-idea { background: var(--c-idea); } .btn-idea.active::before { background: var(--c-idea); }
+.dot-obs { background: var(--c-obs); } .btn-obs.active::before { background: var(--c-obs); }
+.dot-cambio { background: var(--c-cambio); } .btn-cambio.active::before { background: var(--c-cambio); }
+.dot-anom { background: var(--c-anom); } .btn-anom.active::before { background: var(--c-anom); }
+.dot-sin { background: var(--c-sin); } .btn-sin.active::before { background: var(--c-sin); }
+.sidebar-div { border-top: 1px solid var(--border); margin: 8px 10px; }
+.export-btns { padding: 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.export-btn {
+  display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: var(--r);
+  border: 1px solid var(--border); background: transparent;
+  font-family: var(--mono); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-dim); cursor: pointer; transition: all .15s; width: 100%;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--accent); }
+.export-btn-all { border-color: var(--accent); color: var(--accent); background: var(--accent2); margin-bottom: 3px; }
+.export-btn-all:hover { background: rgba(240,165,0,.18); }
+.drop-zone {
+  border: 2px dashed var(--border2); border-radius: var(--r-lg); padding: 40px 20px;
+  text-align: center; cursor: pointer; transition: all .2s; background: var(--surface); margin-bottom: 20px;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: rgba(240,165,0,.04); }
+.drop-icon { font-size: 28px; margin-bottom: 10px; }
+.drop-title { font-family: var(--cond); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text); margin-bottom: 4px; }
+.drop-sub { font-family: var(--mono); font-size: 10px; color: var(--text-dim); letter-spacing: .04em; }
+.status-bar { font-family: var(--mono); font-size: 10px; color: var(--text-dim); padding: 7px 12px; background: var(--surface2); border-radius: var(--r); margin-bottom: 14px; display: none; letter-spacing: .04em; }
+.section-hdr { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.section-hdr-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.section-hdr-title { font-family: var(--cond); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #fff; }
+.section-hdr-count { font-family: var(--mono); font-size: 10px; color: var(--text-faint); margin-left: auto; }
+.note-card { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border2); border-radius: var(--r-lg); margin-bottom: 9px; overflow: hidden; transition: border-color .15s; }
+.note-card-head { display: flex; align-items: center; gap: 8px; padding: 7px 11px 5px; }
+.note-tipo { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; border-radius: 3px; padding: 2px 7px; flex-shrink: 0; }
+.note-hora { font-family: var(--mono); font-size: 9px; color: var(--text-faint); }
+.note-src  { font-family: var(--mono); font-size: 9px; color: var(--text-faint); margin-left: auto; }
+.note-autor{font-family:var(--mono);font-size:9px;color:var(--text-dim);padding:2px 8px;border:1px solid var(--border);border-radius:999px;background:rgba(59,155,191,.10);white-space:nowrap;}
+.note-body { padding: 0 11px 9px; font-size: 14px; color: var(--text); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.note-tags { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 11px 9px; }
+.note-tag  { font-family: var(--mono); font-size: 9px; border-radius: 20px; padding: 2px 7px; border: 1px solid; }
+.suggest-card { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-lg); margin-bottom: 9px; overflow: hidden; }
+.suggest-head { background: rgba(240,165,0,.08); padding: 7px 11px; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 9px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.suggest-body { padding: 9px 11px; font-size: 14px; color: var(--text); white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
+.suggest-actions { display: flex; gap: 6px; padding: 0 11px 11px; flex-wrap: wrap; }
+.suggest-btn { font-family: var(--mono); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px; border-radius: 20px; border: 1px solid; cursor: pointer; transition: all .15s; background: transparent; }
+.empty { text-align: center; padding: 50px 20px; font-family: var(--mono); font-size: 11px; color: var(--text-faint); letter-spacing: .08em; }
+.empty-icon { font-size: 26px; margin-bottom: 10px; }
+
+/* note photo strip */
+.note-photos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 11px 10px; }
+.note-thumb {
+  position: relative; width: 64px; height: 48px; flex-shrink: 0;
+  border: 1px solid var(--border2); border-radius: 5px; overflow: hidden;
+  cursor: zoom-in; background: var(--surface2); padding: 0;
+  transition: border-color .15s, transform .15s;
+}
+.note-thumb:hover { border-color: var(--accent); transform: scale(1.04); }
+.note-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.note-thumb-n {
+  position: absolute; bottom: 2px; right: 3px;
+  font-family: var(--mono); font-size: 8px; color: rgba(255,255,255,.8);
+  background: rgba(0,0,0,.5); border-radius: 2px; padding: 0 3px; line-height: 14px;
+}
+.note-photo-count {
+  font-family: var(--mono); font-size: 9px; color: var(--text-faint); letter-spacing: .05em;
+  align-self: center;
+}
+
+/* clasificador lightbox */
+#clasi-lb {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 2000;
+  align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 20px;
+}
+#clasi-lb.open { display: flex; }
+#clasi-lb img { max-width: 100%; max-height: 82vh; border-radius: var(--r-lg); object-fit: contain; }
+#clasi-lb-counter { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+#clasi-lb-close {
+  position: absolute; top: 16px; right: 16px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: var(--text);
+  display: flex; align-items: center; justify-content: center; z-index: 10;
+}
+.clasi-lb-nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+  width: 40px; height: 40px; font-size: 20px; cursor: pointer; color: var(--text);
+  display: flex; align-items: center; justify-content: center; z-index: 10;
+  transition: border-color .15s;
+}
+.clasi-lb-nav:hover { border-color: var(--accent); color: var(--accent); }
+#clasi-lb-prev { left: 16px; }
+#clasi-lb-next { right: 64px; }
+
+/* ══════════════════════════════════════════
+   VISOR
+══════════════════════════════════════════ */
+.visor-wrap { padding: 16px 20px 60px; }
+.visor-tools {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  margin-bottom: 16px; padding: 12px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+}
+.visor-stats { display: flex; gap: 20px; font-family: var(--mono); font-size: 10px; color: var(--text-dim); flex-wrap: wrap; }
+.visor-stats strong { color: var(--accent); }
+.v-input, .v-select {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r);
+  color: var(--text); font-family: var(--mono); font-size: 11px; padding: 6px 10px;
+  outline: none; transition: border-color .15s;
+}
+.v-input:focus, .v-select:focus { border-color: var(--accent); }
+.v-input { flex: 1; min-width: 160px; }
+.v-select { min-width: 140px; }
+.v-btn {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r);
+  color: var(--text-dim); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .06em; padding: 6px 12px; cursor: pointer;
+  transition: all .15s; white-space: nowrap;
+}
+.v-btn:hover { border-color: var(--accent); color: var(--accent); }
+.v-import-row { display: flex; gap: 8px; align-items: center; }
+.v-import-note { font-family: var(--mono); font-size: 10px; color: var(--text-dim); padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); margin-bottom: 14px; display: none; }
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  overflow: hidden; transition: border-color .15s;
+}
+.card:hover { border-color: var(--border2); }
+.thumb-btn {
+  display: block; width: 100%; background: none; border: none; cursor: zoom-in; padding: 0;
+}
+.thumb-btn img {
+  width: 100%; height: 180px; object-fit: cover; display: block;
+  transition: opacity .15s;
+}
+.thumb-btn:hover img { opacity: .85; }
+.meta {
+  padding: 8px 10px 9px;
+  font-family: var(--mono); font-size: 9px; color: var(--text-faint);
+}
+.meta .group { color: var(--accent); font-weight: 700; margin-bottom: 2px; letter-spacing: .05em; }
+.meta .date  { color: var(--text-dim); margin-bottom: 2px; }
+.meta .title { color: var(--text); font-size: 9px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta .src-item { font-size: 8px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.hidden { display: none; }
+
+/* LIGHTBOX */
+#v-lb {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 1000;
+  align-items: center; justify-content: center; padding: 20px;
+}
+#v-lb.open { display: flex; flex-direction: column; gap: 12px; }
+#v-lb img { max-width: 100%; max-height: 82vh; border-radius: var(--r-lg); object-fit: contain; }
+#v-lb-title { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-align: center; }
+#v-lb-close {
+  position: absolute; top: 16px; right: 16px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: var(--text);
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* LOGO SVG */
+.logo-svg { width: 28px; height: 28px; flex-shrink: 0; }
+
+@media(max-width: 680px) {
+  .clasi-layout { grid-template-columns: 1fr; }
+  .clasi-sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .photo-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Bitácora Suite Panel ── */
+#fab-bit{position:fixed;bottom:24px;right:24px;z-index:300;width:52px;height:52px;border-radius:50%;background:var(--accent);border:none;color:#111;font-size:22px;cursor:pointer;box-shadow:0 4px 20px rgba(240,165,0,.45);display:flex;align-items:center;justify-content:center;transition:transform .18s,box-shadow .18s;}
+#fab-bit:hover{transform:scale(1.08);}
+#bit-panel{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:500;background:var(--surface);border-left:2px solid var(--accent);transform:translateX(100%);transition:transform .28s ease;display:flex;flex-direction:column;overflow:hidden;}
+#bit-panel.open{transform:translateX(0);}
+#bit-backdrop{display:none;position:fixed;inset:0;z-index:490;background:rgba(0,0,0,.5);}
+#bit-backdrop.open{display:block;}
+.bp-header{background:var(--surface2);border-bottom:1px solid var(--border);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.bp-title{font-family:var(--cond);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);}
+.bp-close{background:none;border:1px solid var(--border);border-radius:50%;width:28px;height:28px;color:var(--text-dim);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.bp-close:hover{border-color:#e03b3b;color:#e03b3b;}
+.bp-body{flex:1;overflow-y:auto;padding:14px 16px;display:grid;gap:12px;}
+.bp-footer{padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:8px;}
+.bp-field{display:grid;gap:5px;}
+.bp-label{font-family:var(--mono);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);}
+.bp-input,.bp-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--sans);font-size:14px;padding:9px 11px;outline:none;transition:border-color .15s;}
+.bp-input:focus,.bp-textarea:focus{border-color:var(--accent);}
+.bp-textarea{min-height:100px;resize:vertical;line-height:1.55;}
+.bp-tipo-row{display:flex;gap:6px;flex-wrap:wrap;}
+.bp-tipo-btn{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;border:2px solid transparent;border-radius:5px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:all .12s;background:var(--surface2);color:var(--text-dim);}
+.bp-tipo-btn[data-t="OBSERVACIÓN"].sel{border-color:#7a8ba0;color:#7a8ba0;background:rgba(122,139,160,.12);}
+.bp-tipo-btn[data-t="ANOMALÍA"].sel{border-color:#e03b3b;color:#e03b3b;background:rgba(224,59,59,.12);}
+.bp-tipo-btn[data-t="DESVIACIÓN"].sel{border-color:#f07020;color:#f07020;background:rgba(240,112,32,.12);}
+.bp-tipo-btn[data-t="ACCIÓN"].sel{border-color:#3b9bbf;color:#3b9bbf;background:rgba(59,155,191,.12);}
+.bp-tipo-btn[data-t="IDEA"].sel{border-color:#3bbf7a;color:#3bbf7a;background:rgba(59,191,122,.10);}
+.bp-tipo-btn[data-t="SEGURIDAD"]{border-color:rgba(224,59,59,.4);color:#ff8a8a;background:rgba(224,59,59,.08);}
+.bp-tipo-btn[data-t="SEGURIDAD"].sel{border-color:#e03b3b;color:#fff;background:rgba(224,59,59,.18);}
+.bp-pill-row{display:flex;gap:6px;flex-wrap:wrap;}
+.bp-pill{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.05em;border:1.5px solid var(--border);border-radius:20px;padding:4px 11px;cursor:pointer;background:var(--surface2);color:var(--text-dim);transition:all .12s;}
+.bp-pill.sel{border-color:var(--accent);color:var(--accent);background:rgba(240,165,0,.1);}
+.bp-pill[data-v="urgente"].sel{border-color:#e03b3b;color:#e03b3b;background:rgba(224,59,59,.1);}
+.bp-pill[data-v="riesgo"].sel{border-color:#e07040;color:#e07040;background:rgba(224,112,64,.1);}
+.bp-save{flex:1;background:var(--accent);border:none;border-radius:var(--r);color:#111;font-family:var(--mono);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:10px;cursor:pointer;transition:background .15s;}
+.bp-save:hover{background:#ffbe32;}
+.bp-cancel-btn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text-dim);font-family:var(--mono);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:10px 14px;cursor:pointer;transition:all .15s;}
+.bp-cancel-btn:hover{border-color:var(--border2);color:var(--text);}
+.bp-status{font-family:var(--mono);font-size:10px;color:var(--ok);padding:6px 14px;display:none;text-align:center;border-top:1px solid var(--border);flex-shrink:0;}
+
+
+</style>
+</head>
+<body>
+
+<!-- ── APP HEADER ── -->
+<div class="app-header">
+  <div class="header-brand">
+    <svg class="logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="200" rx="14" fill="#1a1f2b" stroke="#f0a500" stroke-width="5"/>
+      <g transform="translate(100,88)">
+        <circle r="19" fill="none" stroke="#f0a500" stroke-width="5.5"/>
+        <circle r="10" fill="none" stroke="#f0a500" stroke-width="3.5"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(0)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(45)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(90)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(135)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(180)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(225)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(270)"/>
+        <rect x="-2.8" y="-27" width="5.6" height="10" rx="2" fill="#f0a500" transform="rotate(315)"/>
+      </g>
+      <text x="100" y="148" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="26" font-weight="700" fill="#f0a500" letter-spacing="6">ZALINEL</text>
+    </svg>
+    <div>
+      <div class="header-title">Bitácora · Clasificador + Visor</div>
+      <div class="header-ver">ZAL-TOOL-BITACORA-V1.1</div>
+    </div>
+  </div>
+  <div class="app-tabs">
+    <button class="app-tab active" id="tab-notas-btn" onclick="switchAppTab('notas')">
+      Bitácora Suite
+      <span class="tab-badge" id="badge-notas">0</span>
+    </button>
+    <button class="app-tab" id="tab-fotos-btn" onclick="switchAppTab('fotos')">
+      📷 Fotos
+      <span class="tab-badge" id="badge-fotos">250</span>
+    </button>
+  </div>
+  <div class="header-stat" id="hdr-stat">Sin notas cargadas</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB NOTAS — CLASIFICADOR
+══════════════════════════════════════════ -->
+<div class="tab-pane active" id="pane-notas">
+<div class="clasi-layout">
+
+  <!-- SIDEBAR -->
+  <div class="clasi-sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Categorías</div>
+      <button class="cat-btn btn-all active" onclick="showCat('all')">
+        <span class="cat-dot" style="background:var(--accent)"></span>Todas
+        <span class="cat-count" id="cnt-all">0</span>
+      </button>
+      <button class="cat-btn btn-seg" onclick="showCat('SEG')">
+        <span class="cat-dot dot-seg"></span>Seguridad
+        <span class="cat-count" id="cnt-SEG">0</span>
+      </button>
+      <button class="cat-btn btn-anom" onclick="showCat('ANOMALÍA')">
+        <span class="cat-dot dot-anom"></span>Anomalías
+        <span class="cat-count" id="cnt-ANOMALÍA">0</span>
+      </button>
+      <button class="cat-btn btn-proc" onclick="showCat('PROC')">
+        <span class="cat-dot dot-proc"></span>Procedimientos
+        <span class="cat-count" id="cnt-PROC">0</span>
+      </button>
+      <button class="cat-btn btn-mant" onclick="showCat('MANT')">
+        <span class="cat-dot dot-mant"></span>Mantenimiento
+        <span class="cat-count" id="cnt-MANT">0</span>
+      </button>
+      <button class="cat-btn btn-cal" onclick="showCat('CAL')">
+        <span class="cat-dot dot-cal"></span>Calidad
+        <span class="cat-count" id="cnt-CAL">0</span>
+      </button>
+      <button class="cat-btn btn-cambio" onclick="showCat('CAMBIO')">
+        <span class="cat-dot dot-cambio"></span>Cambios / Config.
+        <span class="cat-count" id="cnt-CAMBIO">0</span>
+      </button>
+      <button class="cat-btn btn-idea" onclick="showCat('IDEA')">
+        <span class="cat-dot dot-idea"></span>Ideas
+        <span class="cat-count" id="cnt-IDEA">0</span>
+      </button>
+      <button class="cat-btn btn-obs" onclick="showCat('OBS')">
+        <span class="cat-dot dot-obs"></span>Observaciones
+        <span class="cat-count" id="cnt-OBS">0</span>
+      </button>
+      <button class="cat-btn btn-sin" onclick="showCat('SIN')">
+        <span class="cat-dot dot-sin"></span>Sin clasificar
+        <span class="cat-count" id="cnt-SIN">0</span>
+      </button>
+    </div>
+    <div class="sidebar-div"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Exportar</div>
+      <div class="export-btns">
+        <button class="export-btn export-btn-all" onclick="exportAll()">⬇ Todas las categorías</button>
+        <button class="export-btn btn-seg"    onclick="exportCat('SEG')"><span class="cat-dot dot-seg"></span>Seguridad</button>
+        <button class="export-btn btn-anom"   onclick="exportCat('ANOMALÍA')"><span class="cat-dot dot-anom"></span>Anomalías</button>
+        <button class="export-btn btn-proc"   onclick="exportCat('PROC')"><span class="cat-dot dot-proc"></span>Procedimientos</button>
+        <button class="export-btn btn-mant"   onclick="exportCat('MANT')"><span class="cat-dot dot-mant"></span>Mantenimiento</button>
+        <button class="export-btn btn-cal"    onclick="exportCat('CAL')"><span class="cat-dot dot-cal"></span>Calidad</button>
+        <button class="export-btn btn-cambio" onclick="exportCat('CAMBIO')"><span class="cat-dot dot-cambio"></span>Cambios</button>
+        <button class="export-btn btn-idea"   onclick="exportCat('IDEA')"><span class="cat-dot dot-idea"></span>Ideas</button>
+        <button class="export-btn btn-obs"    onclick="exportCat('OBS')"><span class="cat-dot dot-obs"></span>Observaciones</button>
+        <button class="export-btn btn-sin"    onclick="exportCat('SIN')"><span class="cat-dot dot-sin"></span>Sin clasificar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="clasi-main">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <button onclick="linkDataFolder()" class="reg-btn"
+      style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);
+             color:var(--text-dim);font-family:var(--mono);font-size:10px;font-weight:700;
+             text-transform:uppercase;letter-spacing:.07em;padding:6px 14px;cursor:pointer;
+             transition:all .15s;white-space:nowrap;"
+      onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
+      onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">
+      Vincular carpeta
+    </button>
+    <span id="dir-hint" style="font-family:var(--mono);font-size:10px;color:var(--text-faint);">
+      Sin carpeta vinculada
+    </span>
+  </div>
+    <div class="drop-zone" id="drop-zone"
+         onclick="document.getElementById('file-input-clasi').click()"
+         ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <div class="drop-icon">📂</div>
+      <div class="drop-title">Arrastrar o seleccionar bitácoras HTML</div>
+      <div class="drop-sub">Individual, consolidada, o múltiples archivos a la vez</div>
+    </div>
+    <input type="file" id="file-input-clasi" accept=".html" multiple onchange="onFileSelect(event)" style="display:none">
+    <div class="status-bar" id="status-bar"></div>
+    <div id="notes-area">
+      <div class="empty"><div class="empty-icon">🗂</div>CARGA UNA BITÁCORA PARA COMENZAR</div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB FOTOS — VISOR
+══════════════════════════════════════════ -->
+<div class="tab-pane" id="pane-fotos">
+<div class="visor-wrap">
+
+  <div class="visor-tools">
+    <div class="visor-stats" id="v-stats">
+      <div id="v-photo-count"><strong>0</strong> fotos cargadas</div>
+      <div id="v-visible-count"></div>
+    </div>
+    <input id="v-search" class="v-input" type="search" placeholder="Buscar por archivo, fecha u origen…" oninput="vApplyFilters()">
+    <select id="v-group" class="v-select" onchange="vApplyFilters()">
+      <option value="">Todos los origenes</option>
+    </select>
+    <select id="v-date" class="v-select" onchange="vApplyFilters()">
+      <option value="">Todas las fechas</option>
+    </select>
+    <div class="v-import-row">
+      <input type="file" id="v-import-input" accept=".html" multiple style="display:none" onchange="vImportBitacoras(this.files)">
+      <button class="v-btn" onclick="document.getElementById('v-import-input').click()">＋ Importar HTML</button>
+      <button class="v-btn" onclick="vClearImported()">✕ Limpiar</button>
+    </div>
+  </div>
+
+  <div class="v-import-note" id="v-import-note"></div>
+
+  <div class="photo-grid" id="v-grid">
+  </div>
+
+</div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="v-lb" onclick="vCloseLightbox()">
+  <button id="v-lb-close" onclick="vCloseLightbox()">✕</button>
+  <img id="v-lb-img" src="" alt="">
+  <div id="v-lb-title"></div>
+</div>
+
+<script src="../shared/suite-fs.js"></script>
+<script>
+// ══════════════════════════════════════════════════════
+// APP TAB SWITCHER
+// ══════════════════════════════════════════════════════
+function switchAppTab(tab) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.app-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('pane-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab + '-btn').classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+// CLASIFICADOR
+// ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const state = {
+  notes:    [],   // [{id, tipo, hora, fecha, texto, tags, src, cat, suggested}]
+  pending:  [],   // notes awaiting confirmation
+  activeCat: 'all',
+};
+
+// ══════════════════════════════════════════════════════════════
+// CATEGORY CONFIG
+// ══════════════════════════════════════════════════════════════
+const CATS = {
+  SEG:      { label: 'Seguridad',        color: 'var(--c-seg)',    bg: 'rgba(224,59,59,.12)'    },
+  'ANOMALÍA':{ label: 'Anomalías',       color: 'var(--c-anom)',   bg: 'rgba(224,59,59,.10)'    },
+  PROC:     { label: 'Procedimientos',   color: 'var(--c-proc)',   bg: 'rgba(59,139,191,.12)'   },
+  MANT:     { label: 'Mantenimiento',    color: 'var(--c-mant)',   bg: 'rgba(224,128,80,.12)'   },
+  CAL:      { label: 'Calidad',          color: 'var(--c-cal)',    bg: 'rgba(168,85,247,.12)'   },
+  CAMBIO:   { label: 'Cambios/Config.',  color: 'var(--c-cambio)', bg: 'rgba(240,165,0,.10)'    },
+  IDEA:     { label: 'Ideas',            color: 'var(--c-idea)',   bg: 'rgba(59,191,122,.10)'   },
+  OBS:      { label: 'Observaciones',    color: 'var(--c-obs)',    bg: 'rgba(122,139,160,.10)'  },
+  SIN:      { label: 'Sin clasificar',   color: 'var(--c-sin)',    bg: 'rgba(74,90,112,.12)'    },
+};
+
+// ── Tipo → category mapping (bitácora tipo pill → category) ──
+const TIPO_TO_CAT = {
+  'OBSERVACIÓN': 'OBS',  'OBS': 'OBS',
+  'ANOMALÍA':    'ANOMALÍA',
+  'CAMBIO':      'CAMBIO',
+  'PROC':        'PROC',  'ACCIÓN': 'PROC',
+  'SEG':         'SEG',   'SEGURIDAD': 'SEG',
+  'IDEA':        'IDEA',
+  'CAL':         'CAL',
+  'LEV':         'OBS',
+  'CONDICIÓN':   'MANT',
+  'DESVIACIÓN':  'ANOMALÍA',
+  'FALLA':       'MANT',
+};
+
+// ── Tag → category hints ──
+const TAG_HINTS = {
+  'urgente': null, 'pendiente': null, 'confirmar': null, 'confirmado': null, 'riesgo': 'SEG',
+  'SEGURIDAD': 'SEG', 'PRODUCCIÓN': 'PROC', 'CALIDAD': 'CAL',
+  'MANTENIMIENTO': 'MANT', 'procedimiento': 'PROC', 'hipotesis': 'ANOMALÍA', 'hipótesis': 'ANOMALÍA',
+  'RCM': 'MANT', 'MEDIR': 'MANT', 'INSUMO': null,
+};
+
+// ══════════════════════════════════════════════════════════════
+// PARSING
+// ══════════════════════════════════════════════════════════════
+function extractPhotosPerBlock(content) {
+  // Extract base64 photos grouped by note block, BEFORE stripping
+  const blockPhotos = [];
+  const blocks = content.split(/(?=<div[^>]+style="[^"]*border-left:4px solid)/);
+  for (const block of blocks) {
+    if (!block.includes('border-left:4px solid')) continue;
+    const photos = [];
+    const re = /src="(data:image\/[^"]+)"/g;
+    let m;
+    while ((m = re.exec(block)) !== null) photos.push(m[1]);
+    blockPhotos.push(photos);
+  }
+  return blockPhotos;
+}
+
+function extractHtmlHeaderMeta(content) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(content, 'text/html');
+  // Leer solo el hdr-meta, no todo el body
+  const hdrEl = doc.querySelector('.hdr-meta') || doc.querySelector('.hdr');
+  const hdrText = (hdrEl?.textContent || '').replace(/\s+/g, ' ').trim();
+  const meta = { autor: '', equipo: '', turno: '' };
+
+  // Separador puede ser · o | — capturar hasta el siguiente campo o fin
+  const sep = '[·|\\|]';
+  const resp = hdrText.match(new RegExp('Responsable:\\s*([^·|\\|\\n\\r]+?)(?:\\s*'+sep+'|$)', 'i'));
+  if (resp) meta.autor = resp[1].trim();
+  if (!meta.autor) {
+    const op = hdrText.match(new RegExp('Operador:\\s*([^·|\\|\\n\\r]+?)(?:\\s*'+sep+'|$)', 'i'));
+    if (op) meta.autor = op[1].trim();
+  }
+
+  const equipo = hdrText.match(new RegExp('Equipo:\\s*([^·|\\|\\n\\r]+?)(?:\\s*'+sep+'|$)', 'i'));
+  if (equipo) meta.equipo = equipo[1].trim();
+
+  const turno = hdrText.match(new RegExp('Turno:\\s*([^·|\\|\\n\\r]+?)(?:\\s*'+sep+'|$)', 'i'));
+  if (turno) meta.turno = turno[1].trim();
+
+  return meta;
+}
+
+function extractBlockAuthor(node) {
+  // Primero: buscar span con data-autor (formato nuevo terreno + suite)
+  const autorEl = node.querySelector('[data-autor]');
+  if (autorEl) return (autorEl.getAttribute('data-autor') || '').trim();
+  // Fallback: buscar texto "Responsable:" en spans del head (formato legacy)
+  const head = node.firstElementChild;
+  if (!head) return '';
+  const spans = [...head.querySelectorAll('span')].map(s => (s.textContent || '').trim()).filter(Boolean);
+  for (const txt of spans.reverse()) {
+    if (/Responsable:/i.test(txt)) return txt.replace(/^Responsable:\s*/i, '').trim();
+    if (/Suite/i.test(txt)) return txt.replace(/[?|?\-\s]*Suite\s*$/i, '').trim();
+  }
+  return '';
+}
+
+function parseHTMLFile(content, filename) {
+  // Extract photos from original content before stripping
+  const blockPhotos = extractPhotosPerBlock(content);
+  // Strip base64 so DOMParser handles it fast
+  const stripped = content.replace(/src="data:image\/[^"]+"/g, 'src="[foto]"');
+  const parser = new DOMParser();
+  const doc    = parser.parseFromString(stripped, 'text/html');
+  const notes  = [];
+  const meta = extractHtmlHeaderMeta(content);
+
+  // Detect source date from filename
+  let fecha = '??/??/????';
+  const suiteMatch = filename.match(/BIT_SUITE_(\d{4})(\d{2})(\d{2})/i);
+  if (suiteMatch) { fecha = `${suiteMatch[3]}/${suiteMatch[2]}/${suiteMatch[1]}`; }
+  else { const tm = filename.match(/(\d{2})(\d{2})(\d{2})/); if (tm) fecha = `${tm[1]}/${tm[2]}/20${tm[3]}`; }
+
+  // Find all note blocks — exported format uses border-left:4px solid
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT);
+  let node;
+  const matchedNodes = [];
+  while ((node = walker.nextNode())) {
+    const style = node.getAttribute ? (node.getAttribute('style') || '') : '';
+    if (!style.includes('border-left:')) continue;
+    // Skip internal child blocks of already-matched notes
+    if (matchedNodes.some(function(n){ return n.contains(node) && n !== node; })) continue;
+
+    // Extract tipo
+    const tipoEl = node.querySelector('[style*="font-weight:800"]') ||
+                   node.querySelector('[style*="font-weight: 800"]') ||
+                   node.querySelector('[style*="font-weight:700"]') ||
+                   node.querySelector('[style*="font-weight: 700"]');
+    const tipo   = tipoEl ? tipoEl.textContent.trim().replace(/^[^\w]+/, '').trim() : '';
+    if (!tipo || tipo.length > 24 || tipo === 'ZALINEL') continue;
+
+    // Extract hora — seguridad usa color:#f0b4b4, resto usa #aaa
+    const horaEl = node.querySelector('[style*="color:#aaa"]') || node.querySelector('[style*="color: #aaa"]')
+                || node.querySelector('[style*="color:#f0b4b4"]');
+    const hora   = horaEl ? horaEl.textContent.trim() : '??:??';
+
+    // Extract text — clonar nodo para no mutar el DOM, remover sub-bloques de seguridad
+    const textEl = node.querySelector('[style*="white-space:pre-wrap"]') ||
+                   node.querySelector('[style*="white-space: pre-wrap"]');
+    let texto = '';
+    if (textEl) {
+      const clone = textEl.cloneNode(true);
+      // Remover cualquier sub-bloque (detalle seguridad, etc.) que pueda estar anidado
+      clone.querySelectorAll('[style*="border-left"]').forEach(el => el.remove());
+      texto = clone.textContent.trim();
+    }
+    if (!texto) continue;
+    // SEGURIDAD: extraer detalle estructurado como objeto (no concatenar al texto)
+    let segDetalle = null;
+    if (/SEGURIDAD/i.test(tipo)) {
+      const det = node.querySelector('[style*="border-left:4px solid #e03b3b"]');
+      if (det) {
+        const grid = det.querySelector('[style*="grid-template-columns"]');
+        if (grid) {
+          const pairs = {};
+          const divs = [...grid.querySelectorAll(':scope > div')];
+          let i = 0;
+          while (i < divs.length) {
+            const strong = divs[i].querySelector('strong');
+            if (strong) {
+              const key = strong.textContent.replace(':','').trim();
+              // valor es el textContent sin el strong
+              const val = divs[i].textContent.replace(strong.textContent,'').trim();
+              if (val) pairs[key] = val;
+            }
+            i++;
+          }
+          if (Object.keys(pairs).length) segDetalle = pairs;
+        }
+      }
+    }
+
+    // Extract tags — excluir pills de categoría/impacto/criticidad
+    const EXCL_PILLS = new Set(['PRODUCCIÓN','PRODUCCION','CALIDAD','MANTENIMIENTO','SEGURIDAD','PRODUCCIÓN',
+      'BAJA','MEDIA','ALTA','CRITICA','CRÍTICA']);
+    const tagEls = node.querySelectorAll('[style*="border-radius:20px"]');
+    const tags   = Array.from(tagEls)
+      .map(t => t.textContent.trim())
+      .filter(t => t && t.length < 30 && !EXCL_PILLS.has(t.toUpperCase()));
+
+    // Photos: use pre-extracted map (DOM has stripped srcs, so use blockPhotos by note index)
+    const photos = blockPhotos[notes.length] || [];
+    const autor = extractBlockAuthor(node) || meta.autor || '';
+    const impacto = tags.find(t => /^(PRODUCCION|PRODUCCI?N|CALIDAD|MANTENIMIENTO|SEGURIDAD)$/i.test(t)) || '';
+
+    matchedNodes.push(node);
+    notes.push({ tipo, hora, fecha, texto, tags, src: filename, photos, autor, impacto, segDetalle });
+  }
+  return notes;
+}
+
+function assignCategory(note) {
+  // 1. Direct tipo mapping
+  if (TIPO_TO_CAT[note.tipo]) return { cat: TIPO_TO_CAT[note.tipo], confidence: 'high' };
+
+  // 2. Tag hints
+  for (const tag of note.tags) {
+    const hint = TAG_HINTS[tag];
+    if (hint) return { cat: hint, confidence: 'medium' };
+  }
+
+  // 3. Keyword scan in text
+  const t = note.texto.toLowerCase();
+  if (/amina|quím|derrame|riesgo|epp|exposición/.test(t))  return { cat: 'SEG',     confidence: 'low' };
+  if (/procedimiento|proc|paso|secuencia|método/.test(t))   return { cat: 'PROC',    confidence: 'low' };
+  if (/rotura|falla|golpe|desgaste|vibrac|ruido/.test(t))   return { cat: 'MANT',    confidence: 'low' };
+  if (/manga|calidad|rechazo|criterio|masa|peso/.test(t))   return { cat: 'CAL',     confidence: 'low' };
+  if (/formato|molde|cambio|pendorcho|configurac/.test(t))  return { cat: 'CAMBIO',  confidence: 'low' };
+  if (/idea|propuesta|mejorar|evaluar|podrí/.test(t))       return { cat: 'IDEA',    confidence: 'low' };
+
+  return { cat: 'SIN', confidence: 'none' };
+}
+
+// ══════════════════════════════════════════════════════════════
+// FILE LOADING
+// ══════════════════════════════════════════════════════════════
+function onDragOver(e)  { e.preventDefault(); document.getElementById('drop-zone').classList.add('dragover'); }
+function onDragLeave(e) { document.getElementById('drop-zone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  loadFiles([...e.dataTransfer.files]);
+}
+function onFileSelect(e) { loadFiles([...e.target.files]); }
+
+function loadFiles(files) {
+  let loaded = 0;
+  const newNotes = [];
+  const pending  = [];
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const parsed = parseHTMLFile(e.target.result, file.name);
+      parsed.forEach((n, i) => {
+        const { cat, confidence } = assignCategory(n);
+        const note = { ...n, id: `n_${Date.now()}_${Math.random().toString(36).slice(2)}`, cat, confidence };
+        if (confidence === 'low' || confidence === 'none') {
+          pending.push(note);
+        } else {
+          newNotes.push(note);
+        }
+      });
+
+      loaded++;
+      if (loaded === files.length) {
+        state.notes = [...state.notes, ...newNotes];
+        state.pending = [...state.pending, ...pending];
+        updateCounts();
+        showStatus(`${files.length} archivo(s) procesado(s). ${newNotes.length} notas clasificadas. ${pending.length} requieren confirmación.`);
+        renderCurrentView();
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDERING
+// ══════════════════════════════════════════════════════════════
+const CAT_ORDER = ['SEG','ANOMALÍA','PROC','MANT','CAL','CAMBIO','IDEA','OBS','SIN'];
+
+function parseNoteTs(n) {
+  // Build sortable timestamp from fecha (DD/MM/YYYY) + hora (HH:MM)
+  try {
+    const [d,m,y] = (n.fecha || '01/01/2000').split('/');
+    const [h,min] = (n.hora || '00:00').split(':');
+    return new Date(+y, +m-1, +d, +h, +min).getTime();
+  } catch(e) { return 0; }
+}
+
+function renderCurrentView() {
+  const area = document.getElementById('notes-area');
+  const cat  = state.activeCat;
+
+  if (state.notes.length === 0 && state.pending.length === 0) {
+    area.innerHTML = '<div class="empty"><div class="empty-icon">🗂</div>CARGA UNA BITÁCORA PARA COMENZAR</div>';
+    return;
+  }
+
+  let html = '';
+
+  // Pending suggestions first (all views)
+  const pendingToShow = cat === 'all' || cat === 'SIN'
+    ? state.pending
+    : state.pending.filter(n => n.cat === cat);
+
+  if (pendingToShow.length > 0) {
+    html += renderSectionHeader('SIN', `${pendingToShow.length} nota(s) requieren confirmación de categoría`);
+    pendingToShow.forEach(n => { html += renderSuggestion(n); });
+  }
+
+  if (cat === 'all') {
+    // ALL: sort by date+hour desc, no section headers — flat chronological feed
+    const sorted = [...state.notes].sort((a,b) => parseNoteTs(b) - parseNoteTs(a));
+    sorted.forEach(n => { html += renderNote(n); });
+  } else {
+    // Category view: keep section header + filter
+    const notes = state.notes.filter(n => n.cat === cat);
+    if (notes.length > 0) {
+      html += renderSectionHeader(cat, `${notes.length} notas`);
+      notes.sort((a,b) => parseNoteTs(b) - parseNoteTs(a)).forEach(n => { html += renderNote(n); });
+    }
+    if (pendingToShow.length === 0 && notes.length === 0) {
+      html += '<div class="empty"><div class="empty-icon">✓</div>SIN NOTAS EN ESTA CATEGORÍA</div>';
+    }
+  }
+
+  area.innerHTML = html;
+}
+
+function renderSectionHeader(cat, sub) {
+  const cfg = CATS[cat] || { label: cat, color: 'var(--text-dim)', bg: 'transparent' };
+  return `<div class="section-hdr">
+    <div class="section-hdr-dot" style="background:${cfg.color}"></div>
+    <div class="section-hdr-title">${cfg.label}</div>
+    <div class="section-hdr-count">${sub}</div>
+  </div>`;
+}
+
+function renderNote(n) {
+  const cfg  = CATS[n.cat] || CATS.SIN;
+  const tags = n.tags.map(t => `<span class="note-tag" style="color:${cfg.color};border-color:${cfg.color}40;">${t}</span>`).join('');
+  // Photo strip — thumbnails inline, no storage
+  const photoStrip = (n.photos && n.photos.length)
+    ? `<div class="note-photos">${n.photos.map((src,i) =>
+        `<button class="note-thumb" onclick="clasiOpenPhoto(event,'${encodeURIComponent(src.substring(0,50))}',${n.photos.indexOf(src)})" data-src="${src.replace(/"/g,'&quot;')}" title="Foto ${i+1}/${n.photos.length}">
+          <img src="${src.replace(/"/g,'&quot;')}" alt="foto ${i+1}" loading="lazy">
+          <span class="note-thumb-n">${i+1}</span>
+        </button>`).join('')}
+        <span class="note-photo-count">${n.photos.length} foto${n.photos.length>1?'s':''}</span>
+      </div>`
+    : '';
+
+  // Seguridad detail table
+  let segBlock = '';
+  if (n.segDetalle && Object.keys(n.segDetalle).length) {
+    const rows = Object.entries(n.segDetalle).map(([k,v]) =>
+      `<tr>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--text-faint);padding:3px 8px 3px 0;white-space:nowrap;font-weight:700;">${k}</td>
+        <td style="font-size:12px;color:var(--text);padding:3px 0;">${v.replace(/</g,'&lt;')}</td>
+      </tr>`
+    ).join('');
+    segBlock = `<div style="margin:6px 11px 10px;border:1px solid #e03b3b40;border-left:3px solid var(--c-seg);border-radius:6px;padding:8px 12px;background:rgba(224,59,59,.06);">
+      <div style="font-family:var(--mono);font-size:9px;font-weight:700;color:var(--c-seg);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;">Detalle de seguridad</div>
+      <table style="border-collapse:collapse;width:100%;">${rows}</table>
+    </div>`;
+  }
+
+  return `<div class="note-card" style="border-left-color:${cfg.color}">
+    <div class="note-card-head">
+      <span class="note-tipo" style="color:${cfg.color};background:${cfg.bg};">${n.tipo}</span>
+      <span class="note-hora">${n.hora}</span>
+      ${n.autor ? `<span class="note-autor">${n.autor}</span>` : ''}
+      <span class="note-src">${n.fecha} · ${n.src.replace(/BIT_DIA[A-Z]+_/,'').replace('.html','')}</span>
+    </div>
+    <div class="note-body">${n.texto.replace(/</g,'&lt;')}</div>
+    ${segBlock}
+    ${tags ? `<div class="note-tags">${tags}</div>` : ''}
+    ${photoStrip}
+  </div>`;
+}
+
+// Photo lightbox for clasificador (separate from visor lightbox)
+let _clasiCurrentPhotos = [];
+function clasiOpenPhoto(e, _, idx) {
+  // Find the actual src from the button's data-src attribute
+  const btn = e.currentTarget;
+  const noteSrc = btn.dataset.src;
+  // Gather all photos in this note card
+  const card = btn.closest('.note-card');
+  const allBtns = card ? [...card.querySelectorAll('.note-thumb')] : [btn];
+  _clasiCurrentPhotos = allBtns.map(b => b.dataset.src);
+  _clasiLbIdx = allBtns.indexOf(btn);
+  _clasiShowLb();
+}
+let _clasiLbIdx = 0;
+function _clasiShowLb() {
+  const src = _clasiCurrentPhotos[_clasiLbIdx] || '';
+  document.getElementById('clasi-lb-img').src = src;
+  document.getElementById('clasi-lb-counter').textContent =
+    _clasiCurrentPhotos.length > 1 ? `${_clasiLbIdx+1} / ${_clasiCurrentPhotos.length}` : '';
+  document.getElementById('clasi-lb-prev').style.display = _clasiLbIdx > 0 ? 'flex' : 'none';
+  document.getElementById('clasi-lb-next').style.display = _clasiLbIdx < _clasiCurrentPhotos.length-1 ? 'flex' : 'none';
+  document.getElementById('clasi-lb').classList.add('open');
+}
+function clasiLbClose()  { document.getElementById('clasi-lb').classList.remove('open'); document.getElementById('clasi-lb-img').src=''; _clasiCurrentPhotos=[]; }
+function clasiLbPrev()   { if(_clasiLbIdx>0){_clasiLbIdx--;_clasiShowLb();} }
+function clasiLbNext()   { if(_clasiLbIdx<_clasiCurrentPhotos.length-1){_clasiLbIdx++;_clasiShowLb();} }
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('clasi-lb').classList.contains('open')) return;
+  if (e.key==='Escape') clasiLbClose();
+  if (e.key==='ArrowRight') clasiLbNext();
+  if (e.key==='ArrowLeft')  clasiLbPrev();
+});
+
+function renderSuggestion(n) {
+  const cfg = CATS[n.cat] || CATS.SIN;
+  const btns = Object.entries(CATS).map(([k, c]) =>
+    `<button class="suggest-btn" style="color:${c.color};border-color:${c.color}40;"
+      onclick="confirmCat('${n.id}','${k}')">${c.label}</button>`
+  ).join('');
+  return `<div class="suggest-card" id="sug_${n.id}">
+    <div class="suggest-head">
+      ⚡ SUGERENCIA: <strong style="color:#fff;">${cfg.label}</strong>
+      &nbsp;—&nbsp; <span style="color:var(--text-dim)">${n.tipo} · ${n.hora} · ${n.fecha}</span>
+    </div>
+    <div class="suggest-body">${n.texto.replace(/</g,'&lt;')}</div>
+    <div class="suggest-actions">
+      <button class="suggest-btn" style="color:${cfg.color};border-color:${cfg.color};background:${cfg.bg};"
+        onclick="confirmCat('${n.id}','${n.cat}')">✓ Confirmar como ${cfg.label}</button>
+      ${btns}
+    </div>
+  </div>`;
+}
+
+function confirmCat(id, cat) {
+  const idx = state.pending.findIndex(n => n.id === id);
+  if (idx === -1) return;
+  const note = { ...state.pending[idx], cat, confidence: 'confirmed' };
+  state.pending.splice(idx, 1);
+  state.notes.push(note);
+  updateCounts();
+  const el = document.getElementById(`sug_${id}`);
+  if (el) el.remove();
+  // If no more pending in view, re-render
+  if (state.pending.length === 0) renderCurrentView();
+}
+
+// ══════════════════════════════════════════════════════════════
+// SIDEBAR + COUNTS
+// ══════════════════════════════════════════════════════════════
+function updateCounts() {
+  const total = state.notes.length + state.pending.length;
+  document.getElementById('cnt-all').textContent = total;
+  Object.keys(CATS).forEach(cat => {
+    const el = document.getElementById(`cnt-${cat}`);
+    if (!el) return;
+    const n = cat === 'SIN'
+      ? state.notes.filter(n => n.cat === 'SIN').length + state.pending.length
+      : state.notes.filter(n => n.cat === cat).length;
+    el.textContent = n;
+  });
+  document.getElementById('hdr-stat').innerHTML =
+    `<span>${total}</span> notas · <span>${state.pending.length}</span> por confirmar`;
+}
+
+function showCat(cat) {
+  state.activeCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`.btn-${cat === 'all' ? 'all' : cat === 'ANOMALÍA' ? 'anom' : cat.toLowerCase()}`);
+  if (btn) btn.classList.add('active');
+  renderCurrentView();
+}
+
+function showStatus(msg) {
+  const bar = document.getElementById('status-bar');
+  bar.textContent = msg;
+  bar.style.display = 'block';
+  setTimeout(() => { bar.style.display = 'none'; }, 5000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════════════
+function buildExportHTML(cat, notes) {
+  const cfg   = CATS[cat];
+  const title = `ZAL-CLASIFICADOR · ${cfg.label}`;
+  const fecha = new Date().toLocaleDateString('es-CL');
+  const rows  = notes.map(n => `
+    <div style="background:#161b24;border:1px solid #2a3347;border-left:3px solid ${cfg.color};border-radius:8px;margin-bottom:8px;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px 6px;background:#1d2535;">
+        <span style="font-family:'Share Tech Mono',monospace;font-size:9px;font-weight:700;color:${cfg.color};background:${cfg.bg};border-radius:3px;padding:2px 8px;">${n.tipo}</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:#4a5a70;">${n.hora}</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:#4a5a70;margin-left:auto;">${n.fecha} · ${n.src.replace(/BIT_DIA[A-Z]+_/,'').replace('.html','')}</span>
+      </div>
+      <div style="padding:8px 12px 10px;font-size:14px;color:#d4dce8;white-space:pre-wrap;line-height:1.55;">${n.texto.replace(/</g,'&lt;')}</div>
+      ${n.tags.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:0 12px 10px;">${n.tags.map(t=>`<span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:${cfg.color};background:${cfg.bg};border:1px solid ${cfg.color}40;border-radius:20px;padding:2px 8px;">${t}</span>`).join('')}</div>` : ''}
+    </div>`).join('');
+
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+<title>${title}</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;700&family=Barlow+Condensed:wght@700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0e1117;color:#d4dce8;font-family:Barlow,sans-serif;padding:20px;font-size:15px;}
+.wrap{max-width:820px;margin:0 auto;}
+.hdr{background:#161b24;border-left:4px solid ${cfg.color};border-radius:8px;padding:14px 18px;margin-bottom:20px;}
+.hdr-cat{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#fff;}
+.hdr-meta{font-family:'Share Tech Mono',monospace;font-size:9px;color:#4a5a70;margin-top:4px;}
+</style></head><body><div class="wrap">
+<div class="hdr">
+  <div class="hdr-cat">${cfg.label} — ${notes.length} notas</div>
+  <div class="hdr-meta">ZAL-TOOL-CLASIFICADOR-V1.0 · Exportado ${fecha} · Quipasur / ZH780L-40</div>
+</div>
+${rows}
+</div></body></html>`;
+}
+
+function exportCat(cat) {
+  const notes = state.notes.filter(n => n.cat === cat);
+  if (notes.length === 0) { alert(`Sin notas en categoría: ${cat}`); return; }
+  const content  = buildExportHTML(cat, notes);
+  const filename = `ZAL-BIT-${cat}-${new Date().toISOString().slice(0,10)}.html`;
+  downloadFile(filename, content);
+}
+
+function exportAll() {
+  const cats = Object.keys(CATS).filter(c => c !== 'SIN');
+  cats.forEach(cat => {
+    const notes = state.notes.filter(n => n.cat === cat);
+    if (notes.length === 0) return;
+    const content  = buildExportHTML(cat, notes);
+    const filename = `ZAL-BIT-${cat}-${new Date().toISOString().slice(0,10)}.html`;
+    setTimeout(() => downloadFile(filename, content), 200 * cats.indexOf(cat));
+  });
+}
+
+function downloadFile(name, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: 'text/html' }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+// update header badge on count update
+const _origUpdateCounts = updateCounts;
+updateCounts = function() {
+  _origUpdateCounts();
+  const total = state.notes.length + state.pending.length;
+  document.getElementById('badge-notas').textContent = total;
+};
+
+// ══════════════════════════════════════════════════════
+// VISOR
+// ══════════════════════════════════════════════════════
+function vOpenLightbox(src, title) {
+  document.getElementById('v-lb-img').src = src;
+  document.getElementById('v-lb-title').textContent = title || '';
+  document.getElementById('v-lb').classList.add('open');
+}
+function vCloseLightbox() {
+  document.getElementById('v-lb').classList.remove('open');
+  document.getElementById('v-lb-img').src = '';
+}
+
+function vApplyFilters() {
+  const search = (document.getElementById('v-search').value || '').toLowerCase();
+  const group  = document.getElementById('v-group').value;
+  const date   = document.getElementById('v-date').value;
+  let visible  = 0;
+  document.querySelectorAll('#v-grid .card').forEach(card => {
+    const g = card.dataset.group || '';
+    const d = card.dataset.date  || '';
+    const t = card.textContent.toLowerCase();
+    const show = (!group || g === group) && (!date || d === date) && (!search || t.includes(search));
+    card.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  const el = document.getElementById('v-visible-count');
+  if (el) el.innerHTML = `<strong>${visible}</strong> visibles`;
+}
+
+function vInferDate(filename) {
+  const m = filename.match(/(\d{2})(\d{2})(\d{2})/);
+  if (!m) return 'sin-fecha';
+  return `20${m[3]}-${m[2]}-${m[1]}`;
+}
+
+function vCardHtml(item) {
+  const srcs  = item.sources.map(s => `<div class="src-item">${s}</div>`).join('');
+  const title = (item.alt || item.label || 'Imagen').replace(/"/g, '&quot;');
+  const safe  = item.img.replace(/"/g, '&quot;');
+  const group = (item.origin || 'Sin origen').replace(/"/g, '&quot;');
+  const date  = (item.date || 'sin-fecha').replace(/"/g, '&quot;');
+  const displayDate = (item.displayDate || item.date || 'Sin fecha').replace(/"/g, '&quot;');
+  const imported = item.imported ? ' imported' : '';
+  return `
+    <article class="card${imported}" data-group="${group}" data-date="${date}">
+      <button class="thumb-btn" type="button" onclick="vOpenLightbox('${safe}','${title}')">
+        <img src="${safe}" alt="${title}" loading="lazy">
+      </button>
+      <div class="meta">
+        <div class="group">${group}</div>
+        <div class="date">${displayDate}</div>
+        <div class="title">${title}</div>
+        ${srcs}
+      </div>
+    </article>`;
+}
+
+function noteDateIso(note){
+  try{
+    const parts=String(note.fecha||'').split('/');
+    if(parts.length!==3) return 'sin-fecha';
+    const [d,m,y]=parts;
+    return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }catch(_){ return 'sin-fecha'; }
+}
+
+function noteDisplayDate(note){
+  return note?.fecha || 'Sin fecha';
+}
+
+function rebuildPhotoViewer(){
+  const grid=document.getElementById('v-grid');
+  const groupSel=document.getElementById('v-group');
+  const dateSel=document.getElementById('v-date');
+  if(!grid || !groupSel || !dateSel) return;
+  const notes=[...state.notes, ...state.pending].filter(n=>Array.isArray(n.photos) && n.photos.length);
+  const items=[];
+  notes.sort((a,b)=>parseNoteTs(b)-parseNoteTs(a)).forEach(note=>{
+    const origin=note.src || 'Bitacora cargada';
+    const dateIso=noteDateIso(note);
+    const dispDate=noteDisplayDate(note);
+    note.photos.forEach((img,idx)=>{
+      items.push({
+        img,
+        alt:`${note.tipo || 'Nota'} ? ${dispDate} ? foto ${idx+1}`,
+        label:(note.texto || '').slice(0,80) || `${note.tipo || 'Nota'} ? foto ${idx+1}`,
+        origin,
+        date:dateIso,
+        displayDate:dispDate,
+        sources:[origin],
+        imported:false
+      });
+    });
+  });
+  grid.innerHTML = items.map(vCardHtml).join('');
+  const groups=[...new Set(items.map(i=>i.origin).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const dates=[...new Set(items.map(i=>i.date).filter(d=>d && d!=='sin-fecha'))].sort().reverse();
+  const prevGroup=groupSel.value;
+  const prevDate=dateSel.value;
+  groupSel.innerHTML = '<option value="">Todos los origenes</option>' + groups.map(g=>`<option value="${g.replace(/"/g,'&quot;')}">${g}</option>`).join('');
+  dateSel.innerHTML = '<option value="">Todas las fechas</option>' + dates.map(d=>`<option value="${d}">${d}</option>`).join('');
+  if(groups.includes(prevGroup)) groupSel.value=prevGroup;
+  if(dates.includes(prevDate)) dateSel.value=prevDate;
+  document.getElementById('badge-fotos').textContent = items.length;
+  const count=document.getElementById('v-photo-count');
+  if(count) count.innerHTML = `<strong>${items.length}</strong> fotos cargadas`;
+  vApplyFilters();
+}
+
+function vUpdateImportNote(msg, ok=true) {
+  const el = document.getElementById('v-import-note');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.borderColor = ok ? 'var(--ok)' : 'var(--accent)';
+  el.style.color = ok ? 'var(--ok)' : 'var(--accent)';
+}
+
+async function vImportBitacoras(fileList) {
+  const files = [...(fileList||[])].filter(f => /\.html?$/i.test(f.name));
+  if (!files.length) { vUpdateImportNote('No se seleccionaron bitácoras HTML.', false); return; }
+  const grid   = document.getElementById('v-grid');
+  const groups = new Set([...document.querySelectorAll('#v-group option')].map(o => o.value).filter(Boolean));
+  const dates  = new Set([...document.querySelectorAll('#v-date option')].map(o => o.value).filter(v => v && v !== 'sin-fecha'));
+  let imported = 0;
+  for (const file of files) {
+    const text    = await file.text();
+    const matches = [...text.matchAll(/<img\b[^>]*?src=["'](data:image\/([^;]+);base64,[^"']+)["'][^>]*>/gi)];
+    const origin  = 'Importada manual';
+    const date    = vInferDate(file.name);
+    for (const m of matches) {
+      const item = { img: m[1], label: file.name.replace(/\.html?$/i,''), alt: file.name.replace(/\.html?$/i,''), origin, date, displayDate: date === 'sin-fecha' ? 'Sin fecha detectada' : date, sources: [file.name] };
+      grid.insertAdjacentHTML('afterbegin', vCardHtml(item));
+      imported++;
+    }
+    groups.add(origin);
+    if (date !== 'sin-fecha') dates.add(date);
+  }
+  const gSel = document.getElementById('v-group');
+  if (![...gSel.options].some(o => o.value === 'Importada manual')) gSel.insertAdjacentHTML('beforeend', '<option value="Importada manual">Importada manual</option>');
+  const dSel = document.getElementById('v-date');
+  const curDates = [...dSel.options].map(o => o.value);
+  [...dates].sort().reverse().forEach(d => { if (!curDates.includes(d)) dSel.insertAdjacentHTML('afterbegin', `<option value="${d}">${d}</option>`); });
+  vUpdateImportNote(`Se importaron ${imported} fotos desde ${files.length} bitácora(s).`);
+  document.getElementById('v-import-input').value = '';
+  rebuildPhotoViewer();
+  vApplyFilters();
+}
+
+function vClearImported() {
+  document.querySelectorAll('#v-grid .card.imported').forEach(c => c.remove());
+  const gSel = document.getElementById('v-group');
+  [...gSel.options].filter(o => o.value === 'Importada manual').forEach(o => o.remove());
+  vApplyFilters();
+}
+
+// Fix existing article lightbox calls to use vOpenLightbox
+document.querySelectorAll('#v-grid .thumb-btn').forEach(btn => {
+  const orig = btn.getAttribute('onclick') || '';
+  if (orig.includes('openLightbox')) {
+    btn.setAttribute('onclick', orig.replace('openLightbox', 'vOpenLightbox'));
+  }
+});
+
+// Initial count
+(function() {
+  const total = document.querySelectorAll('#v-grid .card').length;
+  document.getElementById('badge-fotos').textContent = total;
+  const el = document.getElementById('v-visible-count');
+  if (el) el.innerHTML = `<strong>${total}</strong> visibles`;
+  rebuildPhotoViewer();
+})();
+
+// ═══════════════════════════════════════════════════════
+// CARPETA VINCULADA — File System Access API + IndexedDB
+// ═══════════════════════════════════════════════════════
+const HANDLE_DB_NAME = 'zalinel-bitacora-db';
+const HANDLE_STORE   = 'handles';
+
+function supportsFileAccess() { return !!window.showDirectoryPicker; }
+
+function openHandleDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HANDLE_DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(HANDLE_STORE);
+    req.onsuccess  = () => resolve(req.result);
+    req.onerror    = () => reject(req.error);
+  });
+}
+
+async function saveStoredHandle(key, handle) {
+  const db = await openHandleDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(HANDLE_STORE, 'readwrite');
+    tx.objectStore(HANDLE_STORE).put(handle, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror    = () => reject(tx.error);
+  });
+}
+
+async function loadStoredHandle(key) {
+  const db = await openHandleDb();
+  return new Promise((resolve, reject) => {
+    const tx  = db.transaction(HANDLE_STORE, 'readonly');
+    const req = tx.objectStore(HANDLE_STORE).get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror   = () => reject(req.error);
+  });
+}
+
+async function ensureDirPermission(handle, mode = 'readwrite') {
+  if (!handle) return false;
+  if ((await handle.queryPermission({ mode })) === 'granted') return true;
+  return (await handle.requestPermission({ mode })) === 'granted';
+}
+
+async function getLinkedDirHandle(prompt = false) {
+  if (window.ZalinelSuiteFS) {
+    const suiteHandle = await window.ZalinelSuiteFS.getDataDirectoryHandle('bitacora', { mode:'readwrite', promptRoot: !!prompt });
+    if (suiteHandle) return suiteHandle;
+  }
+  if (!supportsFileAccess()) return null;
+  let handle = null;
+  try { handle = await loadStoredHandle('bitacoraDataDir'); } catch(e) { handle = null; }
+  if (!handle && prompt) {
+    handle = await window.showDirectoryPicker({ id:'zalinel-bitacora-data', mode:'readwrite' });
+    await saveStoredHandle('bitacoraDataDir', handle);
+  }
+  return handle;
+}
+
+async function linkDataFolder() {
+  if (!supportsFileAccess()) {
+    refreshDirHint('Usa Chrome o Edge de escritorio para vincular carpeta.');
+    return;
+  }
+  try {
+    if (window.ZalinelSuiteFS) {
+      await window.ZalinelSuiteFS.pickRootDirectory('readwrite');
+      await refreshDirHint();
+      showStatus('Carpeta Suite vinculada - Bitacora usa data/bitacora.');
+      return;
+    }
+    const handle = await getLinkedDirHandle(true);
+    const ok = await ensureDirPermission(handle, 'readwrite');
+    if (!ok) throw new Error('permiso denegado');
+    await refreshDirHint();
+    showStatus('Carpeta vinculada - puedes cargar y guardar notas.');
+  } catch(e) {
+    if (e.name !== 'AbortError')
+      showStatus('No se pudo vincular la carpeta. Intenta de nuevo.', false);
+  }
+}
+
+async function refreshDirHint(msg) {
+  const el = document.getElementById('dir-hint');
+  if (!el) return;
+  if (msg) { el.textContent = msg; el.style.color = 'var(--c-anom)'; return; }
+  if (window.ZalinelSuiteFS) {
+    const status = await window.ZalinelSuiteFS.getSuiteStatus();
+    const handle = await window.ZalinelSuiteFS.getDataDirectoryHandle('bitacora', { mode:'readwrite', promptRoot:false, verify:false });
+    if (status.linked && handle) {
+      el.innerHTML = 'Carpeta: <strong style="color:var(--ok)">data/bitacora</strong>'
+        + ' <span style="color:var(--text-faint)"><- ' + (status.root_name || 'ZALINEL SUITE') + '</span>'
+        + ' <button onclick="loadFromFolder()" style="background:none;border:none;color:var(--accent);'
+        + 'font-family:var(--mono);font-size:10px;cursor:pointer;text-decoration:underline;padding:0 4px;">'
+        + 'Cargar notas</button>'
+        + ' <button onclick="linkDataFolder()" style="background:none;border:none;color:var(--text-faint);'
+        + 'font-family:var(--mono);font-size:10px;cursor:pointer;padding:0 4px;">Cambiar</button>';
+      el.style.color = '';
+      return;
+    }
+  }
+  const handle = await getLinkedDirHandle(false);
+  if (handle) {
+    el.innerHTML = 'Carpeta: <strong style="color:var(--ok)">' + (handle.name || 'carpeta vinculada') + '</strong>'
+      + ' <button onclick="loadFromFolder()" style="background:none;border:none;color:var(--accent);'
+      + 'font-family:var(--mono);font-size:10px;cursor:pointer;text-decoration:underline;padding:0 4px;">'
+      + 'Cargar notas</button>'
+      + ' <button onclick="linkDataFolder()" style="background:none;border:none;color:var(--text-faint);'
+      + 'font-family:var(--mono);font-size:10px;cursor:pointer;padding:0 4px;">Cambiar</button>';
+  } else {
+    el.textContent = 'Sin carpeta vinculada';
+    el.style.color = '';
+  }
+}
+
+async function writeToLinkedDir(filename, content) {
+  const handle = await getLinkedDirHandle(false);
+  if (!handle) return false;
+  const ok = await ensureDirPermission(handle, 'readwrite');
+  if (!ok) return false;
+  try {
+    const fileHandle = await handle.getFileHandle(filename, { create: true });
+    const writable   = await fileHandle.createWritable();
+    await writable.write(content);
+    await writable.close();
+    return true;
+  } catch(e) { return false; }
+}
+
+async function readLinkedHtmlFiles() {
+  const handle = await getLinkedDirHandle(false);
+  if (!handle) return [];
+  const ok = await ensureDirPermission(handle, 'read');
+  if (!ok) return [];
+  const docs = [];
+  for await (const [name, entry] of handle.entries()) {
+    if (entry.kind !== 'file' || !/\.html?$/i.test(name)) continue;
+    const file = await entry.getFile();
+    docs.push({ name: file.name, text: await file.text() });
+  }
+  docs.sort((a, b) => a.name.localeCompare(b.name));
+  return docs;
+}
+
+async function loadFromFolder() {
+  const docs = await readLinkedHtmlFiles();
+  if (!docs.length) { showStatus('Sin archivos HTML en la carpeta vinculada.'); return; }
+  state.notes = []; state.pending = [];
+  let notes = 0, pending = 0;
+  docs.forEach(doc => {
+    parseHTMLFile(doc.text, doc.name).forEach(n => {
+      const { cat, confidence } = assignCategory(n);
+      const note = { ...n, id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2), cat, confidence };
+      if (confidence === 'low' || confidence === 'none') { state.pending.push(note); pending++; }
+      else { state.notes.push(note); notes++; }
+    });
+  });
+  updateCounts();
+  renderCurrentView();
+  rebuildPhotoViewer();
+  showStatus(docs.length + ' archivo(s) cargados. ' + notes + ' notas · ' + pending + ' por confirmar.');
+}
+
+// On load: restore hint if folder was previously linked
+document.addEventListener('DOMContentLoaded', async () => {
+  await refreshDirHint();
+  try {
+    const handle = await getLinkedDirHandle(false);
+    if (handle) await loadFromFolder();
+  } catch(e) {}
+});
+
+
+var _bp = { tipo:'OBSERVACIÓN', imps:['PRODUCCIÓN'], tags:[] };
+var _TIPO_COLORS = {
+  'OBSERVACIÓN':'#7a8ba0','ANOMALÍA':'#e03b3b','DESVIACIÓN':'#f07020',
+  'ACCIÓN':'#3b9bbf','IDEA':'#3bbf7a','SEGURIDAD':'#e03b3b'
+};
+
+function bpOpen() {
+  document.getElementById('bit-panel').classList.add('open');
+  document.getElementById('bit-backdrop').classList.add('open');
+  setTimeout(function(){ var el=document.getElementById('bp-texto'); if(el) el.focus(); }, 120);
+}
+function bpClose() {
+  document.getElementById('bit-panel').classList.remove('open');
+  document.getElementById('bit-backdrop').classList.remove('open');
+  document.getElementById('bp-status').style.display='none';
+}
+function bpTipo(btn) {
+  document.querySelectorAll('.bp-tipo-btn').forEach(function(b){ b.classList.remove('sel'); });
+  btn.classList.add('sel');
+  _bp.tipo = btn.dataset.t;
+  var c = _TIPO_COLORS[_bp.tipo] || 'var(--accent)';
+  document.getElementById('bit-panel').style.borderLeftColor = c;
+  document.getElementById('bp-title').style.color = c;
+}
+function bpPill(btn, group) {
+  btn.classList.toggle('sel');
+  var v = btn.dataset.v;
+  var arr = group === 'imp' ? _bp.imps : _bp.tags;
+  var idx = arr.indexOf(v);
+  if (btn.classList.contains('sel')) { if (idx < 0) arr.push(v); }
+  else { if (idx >= 0) arr.splice(idx, 1); }
+}
+
+// ── bpSave: saves note as HTML (importable back into Bitácora Suite) ──
+async function bpSave() {
+  var texto = (document.getElementById('bp-texto').value || '').trim();
+  if (!texto) { document.getElementById('bp-texto').focus(); return; }
+
+  var autor  = (document.getElementById('bp-autor').value  || '').trim();
+  var equipo = (document.getElementById('bp-equipo').value || '').trim() || 'ZH780L-40';
+  var now    = new Date();
+  var pad    = function(n){ return String(n).padStart(2,'0'); };
+  var fecha  = pad(now.getDate())+'/'+pad(now.getMonth()+1)+'/'+now.getFullYear();
+  var hora   = pad(now.getHours())+':'+pad(now.getMinutes());
+  var ds     = now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate());
+  var ts     = pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+
+  // Tipo → color (same map as terreno)
+  var TIPO_C = {
+    'OBSERVACIÓN':'#7a8ba0','ANOMALÍA':'#e03b3b','DESVIACIÓN':'#f07020',
+    'ACCIÓN':'#3b9bbf','CONDICIÓN':'#d4a017','IDEA':'#3bbf7a','SEGURIDAD':'#e03b3b'
+  };
+  var color = TIPO_C[_bp.tipo] || '#7a8ba0';
+
+  // Criticidad style (same as terreno)
+  var critStyle = {
+    'BAJA':   'color:#3bbf7a;border-color:#3bbf7a40;background:rgba(59,191,122,.12);',
+    'MEDIA':  'color:#f0a500;border-color:#f0a50040;background:rgba(240,165,0,.12);',
+    'ALTA':   'color:#e07040;border-color:#e0704040;background:rgba(224,112,64,.12);',
+    'CRITICA':'color:#b91c1c;border-color:#e03b3b40;background:rgba(224,59,59,.10);'
+  }[_bp.crit || 'MEDIA'] || '';
+
+  // Impacto span (terreno puts it with margin-left:auto)
+  var impactoSpan = _bp.imps.length
+    ? '<span style="font-family:monospace;font-size:9px;background:#f0f0f0;border-radius:20px;padding:2px 8px;margin-left:auto;">'+_bp.imps[0]+'</span>'
+    : '<span style="margin-left:auto"></span>';
+
+  // Criticidad span
+  var critSpan = (_bp.crit)
+    ? '<span style="font-family:monospace;font-size:9px;border-radius:20px;padding:2px 8px;border:1px solid;'+critStyle+'">'+_bp.crit+'</span>'
+    : '';
+
+  // Tags (same style as terreno — simple gray pills)
+  var tagsH = _bp.tags.length
+    ? '<div style="margin-top:5px;">'+_bp.tags.map(function(t){
+        return '<span style="font-size:9px;background:#f0f0f0;border-radius:20px;padding:2px 8px;margin:2px;font-family:monospace;">'+t+'</span>';
+      }).join('')+'</div>'
+    : '';
+
+  var autorSpan = autor
+    ? '        <span style="font-family:monospace;font-size:9px;color:#7a8ba0;padding:2px 8px;border:1px solid #2a3347;border-radius:999px;background:rgba(59,155,191,.10);" data-autor="'+autor+'">'+autor+'</span>\n'
+    : '';
+
+  // ── Note HTML — identical structure to terreno exportHTML ──
+  var noteHtml =
+    '    <div style="background:#fff;border:1px solid #ddd;border-left:4px solid '+color+';border-radius:6px;margin-bottom:10px;overflow:hidden;box-shadow:none;">\n'+
+    '      <div style="padding:7px 12px;display:flex;align-items:center;gap:8px;background:#fafafa;border-bottom:1px solid #eee;">\n'+
+    '        <span style="font-family:monospace;font-size:10px;font-weight:800;background:'+color+'20;color:'+color+';border-radius:3px;padding:3px 8px;">'+_bp.tipo+'</span>\n'+
+    '        <span style="font-family:monospace;font-size:10px;color:#aaa;">'+hora+'</span>\n'+
+    '        '+autorSpan+
+    '        '+impactoSpan+'\n'+
+    '        '+critSpan+'\n'+
+    '      </div>\n'+
+    '      <div style="padding:8px 12px;">\n'+
+    '        <div style="font-size:14px;font-weight:400;color:#222;white-space:pre-wrap;word-break:break-word;line-height:1.5;">'+texto.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>\n'+
+    '        '+tagsH+'\n'+
+    '      </div>\n'+
+    '    </div>';
+
+  // ── Document HTML — identical to terreno, Responsable in hdr-meta ──
+  var filename = 'BIT_SUITE_'+ds+'_'+ts+'.html';
+  var fullHtml =
+    '<!DOCTYPE html>\n<html lang="es"><head><meta charset="UTF-8">\n'+
+    '<meta name="viewport" content="width=device-width,initial-scale=1">\n'+
+    '<title>Bitácora — Suite</title>\n'+
+    '<style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:\'Segoe UI\',Arial,sans-serif;background:#f4f6f8;padding:16px;color:#111;}\n'+
+    '.wrap{max-width:860px;margin:0 auto;}\n'+
+    '.hdr{background:#1a1f2b;color:#f0a500;padding:14px 18px;border-radius:8px;margin-bottom:16px;}\n'+
+    '.hdr h1{font-size:18px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;}\n'+
+    '.hdr-meta{font-family:monospace;font-size:10px;color:#7a8ba0;margin-top:4px;letter-spacing:.06em;}</style>\n'+
+    '</head><body><div class="wrap">\n'+
+    '<div class="hdr">\n'+
+    '  <h1>Bitácora Suite — '+fecha+'</h1>\n'+
+    '  <div class="hdr-meta">\n'+
+    '    '+(equipo ? 'Equipo: '+equipo+' · \n    ' : '')+
+    '    '+(autor  ? 'Responsable: '+autor+' · \n    ' : '')+
+    '    1 notas · Exportado: '+now.toLocaleString('es-CL')+'\n'+
+    '  </div>\n</div>\n'+
+    noteHtml+'\n'+
+    '  <div style="font-size:9px;color:#bbb;font-family:monospace;text-align:right;margin-top:12px;">ZALINEL SpA · Bitácora Suite · '+filename+'</div>\n'+
+    '</div></body></html>';
+
+  // ── Save to linked folder or download ──
+  var saved = false;
+  try { saved = await writeToLinkedDir(filename, fullHtml); } catch(e){}
+  if (!saved) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([fullHtml], {type:'text/html'}));
+    a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+
+  // ── Status + reset ──
+  var st = document.getElementById('bp-status');
+  st.textContent = saved ? 'Guardado en carpeta' : 'Descargado: '+filename+' - mueve a data/bitacora';
+  st.style.display = 'block'; st.style.color = 'var(--ok)';
+  if (saved) {
+    try { await loadFromFolder(); } catch(e) {}
+    rebuildPhotoViewer();
+  }
+  setTimeout(function(){
+    document.getElementById('bp-texto').value = '';
+    document.getElementById('bp-autor').value = '';
+    _bp.tipo = 'OBSERVACIÓN'; _bp.imps = ['PRODUCCIÓN']; _bp.tags = []; _bp.crit = 'MEDIA';
+    document.querySelectorAll('.bp-tipo-btn').forEach(function(b){ b.classList.remove('sel'); });
+    var obs = document.querySelector('[data-t="OBSERVACIÓN"]'); if(obs) obs.classList.add('sel');
+    document.querySelectorAll('.bp-pill').forEach(function(b){ b.classList.remove('sel'); });
+    var prod = document.querySelector('[data-v="PRODUCCIÓN"]'); if(prod) prod.classList.add('sel');
+    if(document.getElementById('bp-crit-row')) {
+      document.querySelectorAll('#bp-crit-row .bp-pill').forEach(function(b){ b.classList.remove('sel'); });
+      var med = document.querySelector('#bp-crit-row [data-v="MEDIA"]'); if(med) med.classList.add('sel');
+    }
+    document.getElementById('bit-panel').style.borderLeftColor = 'var(--accent)';
+    document.getElementById('bp-title').style.color = 'var(--accent)';
+    bpClose();
+  }, 1200);
+}
+
+
+</script>
+<!-- CLASIFICADOR LIGHTBOX -->
+<div id="clasi-lb" onclick="clasiLbClose()">
+  <button id="clasi-lb-close" onclick="clasiLbClose()">✕</button>
+  <button class="clasi-lb-nav" id="clasi-lb-prev" onclick="event.stopPropagation();clasiLbPrev()">‹</button>
+  <img id="clasi-lb-img" src="" alt="" onclick="event.stopPropagation()">
+  <div id="clasi-lb-counter"></div>
+  <button class="clasi-lb-nav" id="clasi-lb-next" onclick="event.stopPropagation();clasiLbNext()">›</button>
+</div>
+
+
+<!-- ═══ PANEL BITÁCORA SUITE ═══ -->
+<div id="bit-backdrop" onclick="bpClose()"></div>
+<div id="bit-panel">
+  <div class="bp-header">
+    <span class="bp-title" id="bp-title">🖥 Nuevo mensaje · Suite</span>
+    <button class="bp-close" onclick="bpClose()">✕</button>
+  </div>
+  <div class="bp-body">
+    <div class="bp-field">
+      <div class="bp-label">Tipo</div>
+      <div class="bp-tipo-row">
+        <button class="bp-tipo-btn sel" data-t="OBSERVACIÓN" onclick="bpTipo(this)">OBS</button>
+        <button class="bp-tipo-btn" data-t="ANOMALÍA"   onclick="bpTipo(this)">ANOMALÍA</button>
+        <button class="bp-tipo-btn" data-t="DESVIACIÓN" onclick="bpTipo(this)">DESVIACIÓN</button>
+        <button class="bp-tipo-btn" data-t="ACCIÓN"     onclick="bpTipo(this)">ACCIÓN</button>
+        <button class="bp-tipo-btn" data-t="IDEA"       onclick="bpTipo(this)">IDEA</button>
+        <button class="bp-tipo-btn" data-t="SEGURIDAD"  onclick="bpTipo(this)">SEGURIDAD</button>
+      </div>
+    </div>
+    <div class="bp-field">
+      <div class="bp-label">Impacto</div>
+      <div class="bp-pill-row">
+        <button class="bp-pill sel" data-v="PRODUCCIÓN"    onclick="bpPill(this,'imp')">Producción</button>
+        <button class="bp-pill"     data-v="CALIDAD"       onclick="bpPill(this,'imp')">Calidad</button>
+        <button class="bp-pill"     data-v="MANTENIMIENTO" onclick="bpPill(this,'imp')">Mantenimiento</button>
+        <button class="bp-pill"     data-v="SEGURIDAD"     onclick="bpPill(this,'imp')">Seguridad</button>
+      </div>
+    </div>
+    <div class="bp-field">
+      <div class="bp-label">Mensaje</div>
+      <textarea id="bp-texto" class="bp-textarea"
+        placeholder="Observación, idea o análisis. Se guardará como JSON en /data/bitacora y aparecerá en el feed."></textarea>
+    </div>
+    <div class="bp-field">
+      <div class="bp-label">Etiquetas</div>
+      <div class="bp-pill-row">
+        <button class="bp-pill" data-v="urgente"       onclick="bpPill(this,'tag')">urgente</button>
+        <button class="bp-pill" data-v="pendiente"     onclick="bpPill(this,'tag')">pendiente</button>
+        <button class="bp-pill" data-v="confirmar"     onclick="bpPill(this,'tag')">confirmar</button>
+        <button class="bp-pill" data-v="confirmado"    onclick="bpPill(this,'tag')">confirmado</button>
+        <button class="bp-pill" data-v="riesgo"        onclick="bpPill(this,'tag')">riesgo</button>
+        <button class="bp-pill" data-v="hipótesis"     onclick="bpPill(this,'tag')">hipótesis</button>
+        <button class="bp-pill" data-v="procedimiento" onclick="bpPill(this,'tag')">procedimiento</button>
+        <button class="bp-pill" data-v="insumo"        onclick="bpPill(this,'tag')">insumo</button>
+      </div>
+    </div>
+    <div class="bp-field">
+      <div class="bp-label">Autor</div>
+      <input id="bp-autor" class="bp-input" placeholder="Nombre o cargo (Gerencia, Mantención…)">
+    </div>
+    <div class="bp-field">
+      <div class="bp-label">Equipo / contexto</div>
+      <input id="bp-equipo" class="bp-input" value="ZH780L-40">
+    </div>
+  </div>
+  <div class="bp-status" id="bp-status">✓ Guardado</div>
+  <div class="bp-footer">
+    <button class="bp-cancel-btn" onclick="bpClose()">Cancelar</button>
+    <button class="bp-save" onclick="bpSave()">✉ Guardar mensaje</button>
+  </div>
+</div>
+<button id="fab-bit" onclick="bpOpen()" title="Nuevo mensaje Suite">✍</button>
+
+</body>
+</html>

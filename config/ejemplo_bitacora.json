@@ -1,0 +1,47 @@
+{
+  "record_id": "bit_2026-04-25_141530",
+  "record_type": "bitacora_nota",
+  "created_at": "2026-04-25T14:15:30-04:00",
+  "source": {
+    "tool": "bitacora_suite",
+    "tool_version": "V2.3",
+    "origin_file": "BIT_SUITE_20260425_141530.html",
+    "cliente": "Quipasur Ltda",
+    "equipo": "ZH780L-40"
+  },
+  "autor": "Ignacio Salazar",
+  "estado": "pendiente",
+  "tags": [
+    "riesgo",
+    "procedimiento"
+  ],
+  "payload": {
+    "fecha": "2026-04-25",
+    "hora": "14:15",
+    "tipo": "observacion",
+    "categoria": "PRODUCCION",
+    "criticidad": "media",
+    "descripcion": "Se observa acumulacion de resina en boquillas luego del cambio de lote.",
+    "impacto": [
+      "produccion",
+      "calidad"
+    ],
+    "equipo_contexto": "ZH780L-40 / Produccion",
+    "origen_captura": "terreno",
+    "etiquetas": [
+      "riesgo",
+      "procedimiento"
+    ],
+    "adjuntos": {
+      "imagenes": [
+        "data:image/jpeg;base64,..."
+      ],
+      "archivos": []
+    },
+    "relaciones": {
+      "evento_id": null,
+      "procedimiento_id": null,
+      "rcm_id": null
+    }
+  }
+}

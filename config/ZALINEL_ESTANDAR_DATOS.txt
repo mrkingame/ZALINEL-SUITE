@@ -1,0 +1,99 @@
+ZALINEL SUITE - ESTANDAR DE DATOS (OBLIGATORIO)
+
+A partir de este punto, todo desarrollo dentro de la Zalinel Suite debe respetar:
+
+/config/schema.json
+
+Este archivo define el contrato tecnico del sistema.
+
+---
+
+REGLA PRINCIPAL:
+
+Todos los datos que se escriban o lean desde /data/ deben ajustarse al mismo envelope comun.
+
+El contenido especifico de cada herramienta debe vivir dentro de su payload.
+
+---
+
+ESTRUCTURA OBLIGATORIA:
+
+* envelope comun:
+  - record_id
+  - record_type
+  - created_at
+  - source
+  - autor
+  - estado
+  - tags
+  - payload
+
+* payload dependiente de cada herramienta:
+  - produccion_turno
+  - bitacora_nota
+  - procedimiento
+  - luego evento y rcm
+
+---
+
+PARA CODEX:
+
+* Validar que todo JSON generado cumpla con /config/schema.json
+* Si un archivo no cumple:
+  -> normalizarlo en memoria al leer
+* No cambiar nombres de campos del envelope comun
+* No crear contratos JSON paralelos
+* No optimizar el schema sin autorizacion
+* Si el sistema historico usa otro nombre, adaptarlo solo al leer, no al escribir
+
+---
+
+PARA CLAUDE:
+
+* Disenar interfaces basadas en este esquema
+* Exportar desde cada herramienta a:
+  - mismo envelope comun
+  - payload propio de la herramienta
+* No inventar nuevos campos globales sin definicion previa
+* Preparar inputs alineados al payload correcto
+
+---
+
+COMPATIBILIDAD:
+
+El sistema actualmente trabaja con HTML y JSON.
+
+* HTML existentes -> deben poder leerse
+* Nuevos registros -> deben seguir el schema JSON
+* Las herramientas no deben depender del DOM de otras herramientas
+
+---
+
+OBJETIVO:
+
+Garantizar que:
+
+* todos los modulos puedan leer los mismos registros base
+* el sistema sea coherente
+* el analisis futuro (dashboard, RCM, IA) sea consistente
+
+---
+
+RESTRICCION CLAVE:
+
+Este schema no es sugerencia.
+
+Es el estandar del sistema.
+
+Cualquier cambio debe hacerse modificando este archivo, no cada herramienta individual.
+
+---
+
+RESULTADO ESPERADO:
+
+Un sistema donde:
+
+* la data es consistente
+* las herramientas son interoperables
+* el crecimiento no rompe lo existente
+* cada herramienta mantiene su identidad, pero habla el mismo idioma

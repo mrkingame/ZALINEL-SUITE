@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proceditor - Quipasur Ltda</title>
+<style>
+:root{
+  --bg:#0e1117;--surface:#161b24;--surface2:#1e2533;--border:#2a3345;
+  --amber:#f0a500;--text:#d0dbe8;--text2:#8899aa;--cond:'Barlow Condensed',sans-serif;--mono:'Share Tech Mono',monospace;--sans:'Barlow',sans-serif;
+  --accent:#3bbf7a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--sans);color:var(--text)}
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700;800&family=Share+Tech+Mono&display=swap');
+.shell{height:100%;display:grid;grid-template-rows:86px 1fr;background:var(--bg)}
+.shell-header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:2px solid var(--accent);position:relative;z-index:2}
+.home-btn{display:grid;place-items:center;width:82px;height:82px;flex-shrink:0;border-radius:18px;transition:transform .15s ease,opacity .15s ease;text-decoration:none}
+.home-btn:hover{transform:translateY(-1px);opacity:.92}
+.home-btn img{width:78px;height:78px;object-fit:contain;display:block;filter:drop-shadow(0 0 14px rgba(242,170,0,.18))}
+.titles{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.title{font-family:var(--cond);font-size:1.05rem;font-weight:800;letter-spacing:.08em;color:var(--amber);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-family:var(--mono);font-size:.68rem;color:var(--text2);letter-spacing:.06em;text-transform:uppercase}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:180px}
+.meta-label{font-family:var(--cond);font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--amber);text-transform:uppercase}
+.meta-value{font-family:var(--mono);font-size:.68rem;color:var(--text);letter-spacing:.06em;white-space:nowrap}
+.shell-body{position:relative;height:100%}
+.shell-frame{width:100%;height:100%;border:none;background:var(--bg);display:block}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="shell-header">
+    <a class="home-btn" href="../index.html" title="Volver a Zalinel Suite"><img src="../assets/icons/icon-512.png" alt="Zalinel"></a>
+    <div class="titles">
+      <div class="title">Proceditor</div>
+      <div class="sub">CLIENTE: QUIPASUR LTDA</div>
+    </div>
+    <div class="meta">
+      <div class="meta-label">Fecha / Hora</div>
+      <div class="meta-value" id="suite-datetime">--</div>
+    </div>
+  </header>
+  <div class="shell-body">
+    <iframe class="shell-frame" src="./proceditor-core.html" title="Proceditor"></iframe>
+  </div>
+</div>
+<script>
+function updateSuiteDateTime() {
+  const el = document.getElementById('suite-datetime');
+  if (!el) return;
+  const now = new Date();
+  const fecha = now.toLocaleDateString('es-CL', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const hora = now.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit' });
+  el.textContent = `${fecha} / ${hora}`;
+}
+updateSuiteDateTime();
+setInterval(updateSuiteDateTime, 30000);
+</script>
+</body>
+</html>

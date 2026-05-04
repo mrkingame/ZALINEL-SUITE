@@ -1,0 +1,286 @@
+{
+  "schema_version": "2.0",
+  "descripcion": "Contrato tecnico comun de la Zalinel Suite. Usa un envelope comun y payloads especificos por herramienta.",
+  "envelope_base": {
+    "record_id": "string - identificador unico del archivo",
+    "record_type": "string - produccion_turno | bitacora_nota | procedimiento | evento | rcm",
+    "created_at": "string - fecha y hora ISO del registro",
+    "source": {
+      "tool": "string - operation_suite | bitacora_suite | proceditor | dashboard | rcm",
+      "tool_version": "string - version visible de la herramienta de origen",
+      "origin_file": "string - nombre del archivo original si aplica",
+      "cliente": "string - cliente asociado al registro",
+      "equipo": "string - equipo principal si aplica"
+    },
+    "autor": "string - emisor identificado del registro",
+    "estado": "string - borrador | activo | pendiente | cerrado",
+    "tags": [
+      "array de strings"
+    ],
+    "payload": "object - contenido especifico del record_type",
+    "source_quality": {
+      "nivel": "string - nativo | completo | parcial | minimo",
+      "origen": "string - operation_suite_live | html_historico | excel_converter | importado_gateway",
+      "rehydratable": "boolean - true solo para registros nativos con estado suficiente",
+      "faltantes": [
+        "array de strings con grupos ausentes o incompletos"
+      ],
+      "observaciones": "string - notas opcionales sobre calidad del origen"
+    }
+  },
+  "payloads": {
+    "produccion_turno": {
+      "fecha": "YYYY-MM-DD",
+      "turno": "number o string",
+      "tipo_turno": "string - AM | PM | NOCHE u otro definido por la operacion",
+      "equipo": {
+        "cliente": "string",
+        "linea": "string - nombre operativo de la linea o familia",
+        "equipo_id": "string - equipo principal, ej. ZH780L-40"
+      },
+      "captura": {
+        "inicio": "HH:mm o null",
+        "termino": "HH:mm o null",
+        "primer_disparo": "HH:mm o null",
+        "productivo_fin": "HH:mm o null",
+        "productivo_estado": "string - standby | active | stopped",
+        "ciclo_inicio_ts": "number o string",
+        "ciclo_acumulado_ms": "number",
+        "ciclo_ultimo_seg": "number",
+        "ciclo_log": [
+          "array de hitos de ciclo"
+        ],
+        "productivo_log": [
+          "array de estados de ventana operativa"
+        ]
+      },
+      "ventana_operativa": {
+        "inicio": "HH:mm o null",
+        "termino": "HH:mm o null",
+        "bruto_min": "number",
+        "neto_min": "number"
+      },
+      "resumen": {
+        "kg_base": "number",
+        "kg_mezcla": "number - mezcla real util para el proceso, ya corregida si aplica",
+        "kg_fabricado": "number",
+        "kg_scrap": "number",
+        "kg_no_utilizado": "number - mezcla no convertida ni en producto ni en scrap",
+        "kg_merma_mezclador": "number",
+        "kg_merma_campana": "number",
+        "kg_merma_identificada": "number",
+        "kg_merma_no_identificada": "number",
+        "total_mangas": "number",
+        "peso_promedio": "number",
+        "eficiencia_pct": "number"
+      },
+      "segmentos": [
+        {
+          "segment_id": "string estable dentro del turno",
+          "tipo": "string - formato manga",
+          "codigo": "string",
+          "p1_nom": "number o null",
+          "p1_min": "number o null",
+          "p1_max": "number o null",
+          "resumen": {
+            "kg_fabricado": "number",
+            "kg_scrap": "number",
+            "kg_mezcla": "number",
+            "total_mangas": "number",
+            "peso_promedio": "number"
+          },
+          "lotes": [
+            "array de lotes del segmento"
+          ]
+        }
+      ],
+      "lotes": [
+        {
+          "lote_id": "string - id visible del lote",
+          "segment_id": "string",
+          "tipo": "string - formato manga",
+          "kg_base": "number",
+          "kg_resinas": "number",
+          "kg_teorico": "number",
+          "kg_real": "number o null",
+          "kg_disponible_final": "number o null",
+          "carry_in": "number - offset heredado del lote anterior",
+          "kg_merma_mezclador": "number o null",
+          "estado_visual": "string - programado | desarrollando | listo | paletizado",
+          "mangas": [
+            {
+              "item_id": "string unico dentro del turno",
+              "ordinal": "number",
+              "peso": "number o null",
+              "scrap": "boolean",
+              "causa": "string",
+              "out_of_range": "boolean",
+              "pallet_id": "string o null"
+            }
+          ]
+        }
+      ],
+      "sacos": [
+        {
+          "kg": "number",
+          "tipo": "string - merma_campana | merma_suelo | otro | etc",
+          "detalle": "string"
+        }
+      ],
+      "pallets": [
+        {
+          "pallet_id": "string - codigo del pallet",
+          "segment_id": "string",
+          "tipo": "string - formato del pallet",
+          "capacidad": "number",
+          "mangas": "number",
+          "kg": "number",
+          "estado": "string - activo | cerrado | entregado",
+          "lotes": [
+            "array de ids de lote relacionados"
+          ],
+          "mangas_asignadas": [
+            {
+              "item_id": "string unico dentro del turno",
+              "peso": "number",
+              "lote_id": "string",
+              "segment_id": "string",
+              "formato": "string"
+            }
+          ]
+        }
+      ],
+      "insumos": [
+        {
+          "nombre": "string",
+          "cantidad": "number",
+          "unidad": "string"
+        }
+      ],
+      "eventos": [
+        {
+          "evento_id": "string",
+          "tipo": "string",
+          "inicio_str": "HH:mm",
+          "fin_str": "HH:mm o null",
+          "inicio_ts": "number",
+          "duracion_min": "number",
+          "detiene": "boolean",
+          "detiene_categoria": "string",
+          "obs": "string",
+          "obs_cierre": "string",
+          "etiquetas": [
+            "array de strings"
+          ],
+          "abierto": "boolean",
+          "edit_log": [
+            "array de cambios o notas internas"
+          ]
+        }
+      ],
+      "nota_turno": "string",
+      "rehydration": {
+        "suite_record_id": "string - id nativo de Operation Suite, ej. 2026-04-30_T1",
+        "version_origen": "string",
+        "raw_state": "object opcional con campos nativos si se requiere compatibilidad fuerte",
+        "rehydratable": "boolean - true si el payload permite reconstruir el turno vivo",
+        "motivo_no_rehidratable": "string - explicacion breve si es historico o incompleto",
+        "corte_operacional": "string - fecha de corte desde la cual ZALINEL captura estado fino, ej. 2026-05-04"
+      }
+    },
+    "bitacora_nota": {
+      "fecha": "YYYY-MM-DD",
+      "hora": "HH:mm",
+      "tipo": "string - observacion | anomalia | desviacion | idea | accion | seguridad",
+      "categoria": "string - produccion | seguridad | calidad | mantenimiento | procedimiento | gestion",
+      "criticidad": "string - baja | media | alta | critica",
+      "descripcion": "string - mensaje principal",
+      "impacto": [
+        "array de strings"
+      ],
+      "equipo_contexto": "string",
+      "origen_captura": "string - terreno | oficina | suite",
+      "etiquetas": [
+        "array de strings"
+      ],
+      "adjuntos": {
+        "imagenes": [
+          "array de base64 o rutas"
+        ],
+        "archivos": [
+          "array de archivos opcionales"
+        ]
+      },
+      "relaciones": {
+        "evento_id": "string o null",
+        "procedimiento_id": "string o null",
+        "rcm_id": "string o null"
+      }
+    },
+    "procedimiento": {
+      "procedimiento_id": "string - identificador funcional del procedimiento",
+      "titulo": "string",
+      "codigo": "string",
+      "version": "string o number",
+      "equipo": "string",
+      "objetivo": "string",
+      "alcance": "string",
+      "pasos": [
+        "array de pasos estructurados"
+      ],
+      "epp": [
+        "array de epp requeridos"
+      ],
+      "relaciones": {
+        "evento_id": "string o null",
+        "bitacora_id": "string o null",
+        "rcm_id": "string o null"
+      },
+      "adjuntos": {
+        "imagenes": [
+          "array de rutas o base64"
+        ],
+        "archivos": [
+          "array opcional"
+        ]
+      }
+    }
+  },
+  "reglas": [
+    "Todos los registros deben usar el mismo envelope_base",
+    "Cada archivo debe representar un unico record",
+    "No se permite cambiar nombres de campos del envelope comun",
+    "Los payloads deben respetar su record_type",
+    "Los historicos HTML o JSON antiguos se adaptan solo al leer",
+    "No se permite duplicar contratos tecnicos paralelos",
+    "Cada registro debe ser un archivo independiente",
+    "No se debe sobrescribir archivos existentes",
+    "Los nombres de archivo deben incluir timestamp unico o id funcional estable",
+    "Los registros historicos migrados desde HTML deben marcar source_quality.rehydratable=false",
+    "Los registros nativos posteriores al inicio operativo de ZALINEL pueden marcarse como rehydratables si conservan estado fino suficiente",
+    "La migracion historica no debe inventar detalle inexistente; debe dejar faltantes explicitos"
+  ],
+  "catalogos_recomendados": {
+    "record_type": [
+      "produccion_turno",
+      "bitacora_nota",
+      "procedimiento",
+      "evento",
+      "rcm"
+    ],
+    "estado": [
+      "borrador",
+      "activo",
+      "pendiente",
+      "cerrado"
+    ],
+    "categoria": [
+      "PRODUCCION",
+      "SEGURIDAD",
+      "MANTENIMIENTO",
+      "CALIDAD",
+      "PROCEDIMIENTO",
+      "GESTION"
+    ]
+  }
+}

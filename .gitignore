@@ -1,0 +1,35 @@
+# Windows / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Git / temp
+.git/
+*.tmp
+*.temp
+*.log
+*.bak
+
+# OneDrive and local noise
+*.lnk
+
+# Historical backups stay local
+versiones anteriores/
+
+# Operational records stay local by default
+data/bitacora/*.html
+data/cronograma/*.json
+data/eventos/*
+data/procedimientos/*.html
+data/produccion/*
+data/rcm/*.json
+
+# Keep folder structure in Git
+!data/bitacora/.gitkeep
+!data/eventos/.gitkeep
+!data/procedimientos/.gitkeep
+!data/produccion/.gitkeep
+!data/rcm/.gitkeep
+
+# Keep curated examples and controlled source data
+!data/procedimientos/*.json

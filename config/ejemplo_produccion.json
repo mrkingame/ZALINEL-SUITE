@@ -1,0 +1,76 @@
+{
+  "record_id": "prod_2026-04-25_T1_zh780l40",
+  "record_type": "produccion_turno",
+  "created_at": "2026-04-25T15:30:45-04:00",
+  "source": {
+    "tool": "operation_suite",
+    "tool_version": "V6.0",
+    "origin_file": "PROD_2026-04-25_T1_430.html",
+    "cliente": "Quipasur Ltda",
+    "equipo": "ZH780L-40"
+  },
+  "autor": "Operador turno tarde",
+  "estado": "activo",
+  "tags": [
+    "produccion",
+    "turno"
+  ],
+  "payload": {
+    "fecha": "2026-04-25",
+    "turno": 1,
+    "tipo_turno": "dia",
+    "ventana_operativa": {
+      "inicio": "08:05",
+      "termino": "15:42",
+      "bruto_min": 457,
+      "neto_min": 396
+    },
+    "resumen": {
+      "kg_base": 1400.0,
+      "kg_mezcla": 1554.0,
+      "kg_fabricado": 1435.41,
+      "kg_scrap": 51.21,
+      "kg_no_utilizado": 32.4,
+      "total_mangas": 51
+    },
+    "segmentos": [
+      {
+        "tipo": "430",
+        "codigo": "CFQTP43H13",
+        "mangas": 51
+      }
+    ],
+    "lotes": [
+      {
+        "lote_id": "23740",
+        "tipo": "430",
+        "kg_mezcla_real": 216.9,
+        "estado": "paletizado"
+      }
+    ],
+    "pallets": [
+      {
+        "pallet_id": "20260425-T1-P1",
+        "tipo": "430",
+        "capacidad": 12,
+        "mangas_asignadas": 12,
+        "estado": "cerrado"
+      }
+    ],
+    "eventos": [
+      {
+        "evento_id": "evt_2026-04-25_153000",
+        "tipo": "BOQUILLA TAPADA",
+        "duracion_min": 12
+      }
+    ],
+    "insumos": [
+      {
+        "nombre": "Resina base",
+        "cantidad": 2,
+        "unidad": "saco"
+      }
+    ],
+    "nota_turno": "Turno estable con detenciones menores por limpieza de boquillas."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "record_id": "proc_zh780l40_limpieza_mezclador_v1",
+  "record_type": "procedimiento",
+  "created_at": "2026-04-25T16:05:00-04:00",
+  "source": {
+    "tool": "proceditor",
+    "tool_version": "V4.5",
+    "origin_file": "PROC_LIMPIEZA_MEZCLADOR_V1.html",
+    "cliente": "Quipasur Ltda",
+    "equipo": "ZH780L-40"
+  },
+  "autor": "Ignacio Salazar",
+  "estado": "activo",
+  "tags": [
+    "limpieza",
+    "mezclador"
+  ],
+  "payload": {
+    "procedimiento_id": "proc_limpieza_mezclador_v1",
+    "titulo": "Limpieza manual del mezclador al cierre del turno",
+    "codigo": "PROC-ZH780L40-CLN-01",
+    "version": "1.0",
+    "equipo": "ZH780L-40",
+    "objetivo": "Estandarizar el cierre y limpieza del mezclador para evitar contaminacion entre lotes.",
+    "alcance": "Aplica a operadores y mantencion de la linea piloto.",
+    "pasos": [
+      {
+        "n": 1,
+        "titulo": "Detener equipo",
+        "descripcion": "Asegurar detencion segura antes de abrir compuertas."
+      },
+      {
+        "n": 2,
+        "titulo": "Retiro de residuos",
+        "descripcion": "Retirar mezcla remanente con espatula y limpieza manual."
+      }
+    ],
+    "epp": [
+      "guantes",
+      "lentes",
+      "proteccion respiratoria"
+    ],
+    "relaciones": {
+      "evento_id": null,
+      "bitacora_id": "bit_2026-04-25_141530",
+      "rcm_id": "rcm_zh780l40_mezclador"
+    },
+    "adjuntos": {
+      "imagenes": [],
+      "archivos": []
+    }
+  }
+}
